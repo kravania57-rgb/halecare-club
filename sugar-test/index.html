@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Чи є у мене залежність від цукру?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тепло, турботливо, без осуду — як розмова з фітотерапевтом
+   IDEA: банка меду на кухонній полиці — повільно наповнюється з кожною відповіддю
+   PICTURE: великий шматок цукру, що розпадається на дві половинки: тіло і емоції
+   COLOUR and TYPE: глибока зелень трав #1e3b2c, медовий #e9a21b, ягідний акцент #c43d5a; Unbounded + Manrope
+   LAYOUT: одна спокійна колонка, питання по одному, результат — дві шкали і висновок */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1a14);--ink:light-dark(#16241b,#eef3ee);--muted:light-dark(#5b6b60,#a7b5ab);
+--green:light-dark(#1e3b2c,#9fd0b0);--band:light-dark(#1e3b2c,#14281d);--honey:#e9a21b;--berry:#c43d5a;
+--card:light-dark(#f4f7f3,#17251c);--line:light-dark(#dfe7e0,#27382d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Unbounded,Manrope,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+.top{background:var(--band);color:#f4f1e6;padding:clamp(28px,5vw,56px) max(5vw,16px) clamp(32px,5vw,60px)}
+.top .in{max-width:980px;margin:auto;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:32px;align-items:center}
+.club{font-size:14px;font-weight:700;color:var(--honey);margin-bottom:14px}
+.top h1{font-size:clamp(30px,4.6vw,48px)}
+.top p{color:#d5dfd6;max-width:34em;margin:16px 0 0}
+.art{width:100%;max-width:340px;justify-self:center;aspect-ratio:1}
+main{max-width:720px;margin:auto;padding:clamp(24px,4vw,48px) max(5vw,16px) 64px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,36px)}
+label.f{display:block;font-weight:700;margin-bottom:8px}
+input[type=text]{width:100%;font:inherit;font-size:17px;padding:14px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 26px;border-radius:999px;border:0;font:700 16px Manrope,sans-serif;background:var(--honey);color:#1b1405;cursor:pointer;text-decoration:none}
+.btn:hover{filter:brightness(1.05)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px}
+.note{font-size:14px;color:var(--muted);margin-top:14px}
+.meta{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:700;color:var(--muted);margin-bottom:10px}
+.meta b{color:var(--green)}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-bottom:28px}
+.bar i{display:block;height:100%;background:var(--honey);border-radius:9px;transition:width .35s ease}
+.q{font-family:Unbounded,sans-serif;font-weight:600;font-size:clamp(20px,3vw,25px);line-height:1.3;margin:0 0 22px;text-wrap:balance}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:12px 18px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 17px Manrope,sans-serif;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.opt:hover{border-color:var(--honey)}
+.opt .dot{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
+.opt.on{border-color:var(--honey);background:color-mix(in srgb,var(--honey) 14%,var(--bg))}
+.opt.on .dot{border-color:var(--honey);background:var(--honey)}
+.opt .k{margin-left:auto;font-size:13px;color:var(--muted);font-weight:600}
+.back{background:none;border:0;color:var(--muted);font:600 15px Manrope,sans-serif;cursor:pointer;min-height:44px;padding:0;margin-top:14px}
+.res h2{font-size:clamp(26px,4vw,38px);margin:6px 0 14px}
+.hello{font-weight:700;color:var(--green)}
+.meters{display:grid;gap:18px;margin:26px 0}
+.m .lbl{display:flex;justify-content:space-between;gap:10px;font-weight:700;margin-bottom:8px}
+.m .lbl span:last-child{white-space:nowrap;color:var(--muted);font-weight:600}
+.m .track{height:16px;border-radius:9px;background:var(--line);overflow:hidden}
+.m .track i{display:block;height:100%;border-radius:9px;width:0;transition:width .8s ease}
+.res h3{font-size:19px;margin:26px 0 10px}
+.res ul{padding-left:1.2em;margin:0}.res li{margin:6px 0}
+.cta{margin-top:30px;background:var(--band);color:#f4f1e6;border-radius:20px;padding:clamp(22px,4vw,34px)}
+.cta h3{color:var(--honey);margin:0 0 10px;font-size:clamp(20px,3vw,26px)}
+.cta p{margin:0 0 6px;color:#dbe4dc}
+.cta .btn{margin-top:16px}
+.hide{display:none}
+@media(max-width:600px){.top .in{grid-template-columns:1fr}.art{max-width:200px;order:-1;justify-self:start}.opt .k{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <div>
+      <div class="club">Клуб сімейного здоров'я · Hale</div>
+      <h1>Чи є у мене залежність від цукру?</h1>
+      <p>18 коротких питань: 9 про тіло і 9 про емоції. За 3–4 хвилини ви дізнаєтеся, яка тяга до солодкого переважає саме у вас і з чого краще почати.</p>
+    </div>
+    <svg class="art" viewBox="0 0 200 200" aria-hidden="true">
+      <defs>
+        <linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e7ece6"/></linearGradient>
+        <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd8cf"/><stop offset="1" stop-color="#aebaaf"/></linearGradient>
+      </defs>
+      <ellipse cx="100" cy="172" rx="78" ry="10" fill="#000" opacity=".22"/>
+      <g transform="translate(-8 0) rotate(-6 70 110)">
+        <path d="M30 80 L70 62 L82 70 L42 88Z" fill="url(#t)"/>
+        <path d="M30 80 L42 88 L42 158 L30 150Z" fill="url(#s)"/>
+        <path d="M42 88 L82 70 L82 140 L42 158Z" fill="#f2f5f1"/>
+        <path d="M45 92 L79 77" stroke="#fff" stroke-width="2" opacity=".9"/>
+        <circle cx="58" cy="118" r="3" fill="#e9a21b"/><circle cx="66" cy="102" r="2" fill="#e9a21b"/>
+      </g>
+      <g transform="translate(10 0) rotate(7 130 110)">
+        <path d="M108 70 L148 52 L170 66 L130 84Z" fill="url(#t)"/>
+        <path d="M108 70 L130 84 L130 154 L108 140Z" fill="#f2f5f1"/>
+        <path d="M130 84 L170 66 L170 136 L130 154Z" fill="url(#s)"/>
+        <path d="M140 104c-6-7 4-14 8-7 4-7 14 0 8 7l-8 8z" fill="#c43d5a"/>
+      </g>
+      <circle cx="96" cy="44" r="3" fill="#fff" opacity=".8"/><circle cx="108" cy="30" r="2" fill="#fff" opacity=".6"/><circle cx="88" cy="24" r="1.6" fill="#fff" opacity=".5"/>
+      <text x="62" y="190" font-family="Manrope,sans-serif" font-size="11" font-weight="700" fill="#e9a21b" text-anchor="middle">тіло</text>
+      <text x="146" y="190" font-family="Manrope,sans-serif" font-size="11" font-weight="700" fill="#e9a21b" text-anchor="middle">емоції</text>
+    </svg>
+  </div>
+</header>
+
+<main>
+  <section id="start" class="card">
+    <label class="f" for="name">Як вас звати?</label>
+    <input type="text" id="name" autocomplete="given-name" placeholder="Ваше ім'я" maxlength="40">
+    <div class="row"><button class="btn" id="go" disabled>Почати тест</button></div>
+    <p class="note">Відповідайте так, як є зараз, а не як хотілося б. Правильних чи неправильних відповідей немає.</p>
+  </section>
+
+  <section id="quiz" class="card hide" aria-live="polite">
+    <div class="meta"><span id="blk"></span><span id="cnt"></span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <p class="q" id="qtext"></p>
+    <div class="opts" id="opts"></div>
+    <button class="back" id="back">← Попереднє питання</button>
+  </section>
+
+  <section id="result" class="res hide"></section>
+</main>
+
+<script>
+{
+const Q = [
+  // Фізична залежність (тіло)
+  ['p','Якщо кілька днів не їм солодкого, з\'являються головний біль, слабкість або дратівливість.'],
+  ['p','Через 1–2 години після їжі відчуваю різкий спад енергії, тремтіння чи «туман» у голові.'],
+  ['p','Після солодкого дуже швидко знову хочеться солодкого.'],
+  ['p','Щоб отримати те саме задоволення, мені потрібно дедалі більше солодкого.'],
+  ['p','Від голоду мене «трусить», і без перекусу я не можу дочекатися наступної їжі.'],
+  ['p','Мене тягне на солодке в той самий час доби, незалежно від настрою.'],
+  ['p','Мені важко зупинитися після першого шматочка: з\'їдаю всю плитку чи пачку.'],
+  ['p','Без солодкого після їжі відчуваю, що «не наїлася / не наївся».'],
+  ['p','Без солодкого чи солодкої кави не можу прокинутися й зібратися.'],
+  // Емоційна залежність (емоції)
+  ['e','Їм солодке, коли мені сумно, тривожно або самотньо.'],
+  ['e','Солодке — моя нагорода після важкого дня чи виконаної справи.'],
+  ['e','Після стресу, сварки чи неприємної розмови першим ділом іду по щось солодке.'],
+  ['e','Їм солодке від нудьги, навіть коли зовсім не голодна / не голодний.'],
+  ['e','Буває, що їм солодке потайки або соромлюся того, скільки з\'їдаю.'],
+  ['e','Після солодкого відчуваю провину чи злість на себе.'],
+  ['e','Солодке для мене пов\'язане з турботою, затишком, дитинством.'],
+  ['e','Коли емоційно «нема сил», солодке — найшвидший спосіб себе втішити.'],
+  ['e','Найсильніше тягне ввечері, коли нарешті залишаюся наодинці з собою.']
+];
+const OPTS = ['Ніколи','Іноді','Часто','Майже завжди'];
+const BLK = {p:'Блок 1 з 2 · Тіло', e:'Блок 2 з 2 · Емоції'};
+const MAX = 27;
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbxji2GYAVVOcQvsImmo7ZH58Ag2eVtR_fMU81uTXb3juqnIaTC6Hr0uQkK4HJDqVEqd/exec';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ans = new Array(Q.length).fill(null), i = 0, name = '', busy = false;
+
+const nameEl = $('name'), go = $('go');
+nameEl.addEventListener('input', () => go.disabled = !nameEl.value.trim());
+nameEl.addEventListener('keydown', e => { if (e.key === 'Enter' && nameEl.value.trim()) start(); });
+go.addEventListener('click', start);
+
+function start(){
+  name = nameEl.value.trim();
+  $('start').classList.add('hide'); $('quiz').classList.remove('hide');
+  render();
+}
+
+function render(){
+  const [t, text] = Q[i];
+  $('blk').innerHTML = '<b>' + BLK[t] + '</b>';
+  $('cnt').textContent = (i + 1) + ' / ' + Q.length;
+  $('prog').style.width = (i / Q.length * 100) + '%';
+  $('qtext').textContent = text;
+  $('opts').innerHTML = OPTS.map((o, v) =>
+    '<button class="opt' + (ans[i] === v ? ' on' : '') + '" data-v="' + v + '"><span class="dot"></span>' + o + '<span class="k">' + (v + 1) + '</span></button>'
+  ).join('');
+  $('back').style.visibility = i ? 'visible' : 'hidden';
+}
+
+$('opts').addEventListener('click', e => {
+  const b = e.target.closest('.opt'); if (!b) return;
+  pick(+b.dataset.v);
+});
+function pick(v){
+  if (busy) return;
+  busy = true;
+  ans[i] = v;
+  [...$('opts').children].forEach((c, k) => c.classList.toggle('on', k === v));
+  setTimeout(() => { busy = false; if (i < Q.length - 1) { i++; render(); } else finish(); }, 220);
+}
+$('back').addEventListener('click', () => { if (i && !busy) { i--; render(); } });
+document.addEventListener('keydown', e => {
+  if ($('quiz').classList.contains('hide')) return;
+  if (e.key >= '1' && e.key <= '4') pick(+e.key - 1);
+});
+
+const level = s => s >= 17 ? 'виражена' : s >= 9 ? 'помірна' : 'слабка';
+
+const TYPES = {
+  none: {
+    title: 'Залежності від цукру немає або вона легка',
+    text: 'Ви любите солодке, але воно не керує вашим самопочуттям і настроєм. Тіло тримає енергію рівно, а для заспокоєння у вас є інші способи, ніж їжа.',
+    dir: [
+      'Підтримувати те, що вже працює: регулярне харчування, сон, рух.',
+      'Знати свої «слабкі місця» — ситуації, у яких тяга до солодкого може посилитися (стрес, втома, недосип).',
+      'Звертати увагу на приховані цукри в напоях, соусах і «корисних» снеках.'
+    ]
+  },
+  phys: {
+    title: 'Переважає фізична залежність',
+    text: 'Тягу до солодкого запускає насамперед тіло: різкі коливання рівня глюкози, спади енергії, «вовчий» голод. Це не про силу волі — організм справді вимагає швидкого палива, бо не вміє тримати енергію рівно.',
+    dir: [
+      'Працювати з тілом: вирівняти рівень цукру в крові, щоб зникли різкі спади й «гойдалки».',
+      'Налагодити ритм і склад їжі, щоб ситості вистачало до наступного прийому.',
+      'Підтримати органи, які відповідають за обмін вуглеводів, і подбати про сон.',
+      'Зменшувати солодке поступово, а не різкою забороною — так тіло не «мститиме» зривами.',
+      'Якщо ознаки виражені, варто перевірити глюкозу та інсулін — це допоможе зрозуміти, наскільки глибоко зачеплений обмін.'
+    ]
+  },
+  emo: {
+    title: 'Переважає емоційна залежність',
+    text: 'Солодке для вас — передусім спосіб впоратися з почуттями: заспокоїтися, втішитися, винагородити себе, заповнити порожнечу. Тіло тут вторинне, а головна причина — у тому, що солодке виконує роль турботи.',
+    dir: [
+      'Працювати з емоціями та звичками: помічати, що саме передує бажанню з\'їсти солодке.',
+      'Знайти інші способи турботи про себе, які дають те саме відчуття тепла й відпочинку.',
+      'Підтримати нервову систему, щоб стрес і втома не накопичувалися до вечора.',
+      'Прибрати провину: заборони й сором лише посилюють емоційну тягу.'
+    ]
+  },
+  mix: {
+    title: 'Змішаний тип: і тіло, і емоції',
+    text: 'У вас працюють обидва механізми, і вони підсилюють один одного: спад енергії робить вас вразливішими до стресу, а стрес штовхає до солодкого, яке знову розгойдує рівень цукру. Тому самої сили волі тут замало.',
+    dir: [
+      'Почати з тіла: вирівняти енергію та рівень цукру, щоб фізична тяга перестала підсилювати емоційну.',
+      'Паралельно вчитися помічати емоційні тригери й мати під рукою інші способи себе підтримати.',
+      'Діяти поступово і без жорстких заборон — так менше зривів і провини.',
+      'Якщо фізичні ознаки виражені, варто перевірити глюкозу та інсулін.'
+    ]
+  }
+};
+
+function finish(){
+  const p = Q.reduce((s, q, k) => s + (q[0] === 'p' ? ans[k] : 0), 0);
+  const e = Q.reduce((s, q, k) => s + (q[0] === 'e' ? ans[k] : 0), 0);
+  let type;
+  if (p < 9 && e < 9) type = 'none';
+  else if (p - e >= 5) type = 'phys';
+  else if (e - p >= 5) type = 'emo';
+  else type = 'mix';
+  const T = TYPES[type];
+  const pp = Math.round(p / MAX * 100), ep = Math.round(e / MAX * 100);
+  try {
+    fetch(ENDPOINT, {
+      method: 'POST', mode: 'no-cors', keepalive: true,
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify({name: name, p: p, e: e, pl: level(p), el: level(e), type: TYPES[type].title, answers: ans})
+    }).catch(() => {});
+  } catch (err) {}
+
+  $('quiz').classList.add('hide');
+  const r = $('result');
+  r.innerHTML =
+    '<div class="card">' +
+      '<div class="hello">' + esc(name) + ', ваш результат</div>' +
+      '<h2>' + T.title + '</h2>' +
+      '<p>' + T.text + '</p>' +
+      '<div class="meters">' +
+        '<div class="m"><div class="lbl"><span>Фізична залежність</span><span>' + level(p) + ' · ' + p + ' з ' + MAX + '</span></div><div class="track"><i style="background:var(--honey)" data-w="' + pp + '"></i></div></div>' +
+        '<div class="m"><div class="lbl"><span>Емоційна залежність</span><span>' + level(e) + ' · ' + e + ' з ' + MAX + '</span></div><div class="track"><i style="background:var(--berry)" data-w="' + ep + '"></i></div></div>' +
+      '</div>' +
+      '<h3>З чим вам краще працювати</h3>' +
+      '<ul>' + T.dir.map(d => '<li>' + d + '</li>').join('') + '</ul>' +
+      '<p class="note">Тест допомагає зорієнтуватися і не є медичним діагнозом.</p>' +
+    '</div>' +
+    '<div class="cta">' +
+      '<h3>Грудень у клубі — місяць солодкого</h3>' +
+      '<p>' + esc(name) + ', весь грудень у Клубі сімейного здоров\'я буде присвячений саме цій темі. Розбиратимемо, звідки береться тяга до солодкого — і фізична, і емоційна, — і як м\'яко, без зривів і заборон, зменшити її для себе та своєї родини.</p>' +
+      '<p>Збережіть свій результат — він знадобиться вам протягом місяця.</p>' +
+    '</div>' +
+    '<div class="row"><button class="btn ghost" id="again">Пройти ще раз</button></div>';
+  r.classList.remove('hide');
+  r.scrollIntoView({behavior:'smooth', block:'start'});
+  requestAnimationFrame(() => setTimeout(() => r.querySelectorAll('.track i').forEach(b => b.style.width = b.dataset.w + '%'), 60));
+  $('again').addEventListener('click', () => {
+    ans.fill(null); i = 0; r.classList.add('hide'); $('quiz').classList.remove('hide'); render();
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+}
+}
+</script>
+</body>
+</html>
