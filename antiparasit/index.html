@@ -1135,6 +1135,12 @@ document.addEventListener("keydown", e => {
   if (!lb.hidden && e.key === "ArrowLeft") lbShow(lbI - 1);
 });
 
+function ruPhone(s) {
+  s = String(s || '').trim();
+  if (/\+\s*7/.test(s)) return true;
+  if (/[^\d\s()+.-]/.test(s)) return false;
+  return (s.charAt(0) === '+' ? /^92\d{8}$/ : /^(7\d{10}|007\d{10}|8[3-9]\d{9}|9\d{9})$/).test(s.replace(/\D/g, ''));
+}
 phoneEl.addEventListener("focus", () => { if (!phoneEl.value) phoneEl.value = "+380 "; });
 phoneEl.addEventListener("blur", () => { if (phoneEl.value.trim() === "+380") phoneEl.value = ""; });
 phoneEl.addEventListener("input", () => {
@@ -1166,6 +1172,7 @@ function showDone(text) { if (text) document.getElementById("done-text").textCon
 form.addEventListener("submit", async e => {
   e.preventDefault();
   const phone = phoneEl.value.trim(), digits = phone.replace(/\D/g, "");
+  if (ruPhone(phone)) { phoneEl.setAttribute("aria-invalid", "true"); err.textContent = "Вкажіть номер із кодом країни. Номери з кодом +7 не приймаємо."; phoneEl.focus(); return; }
   if (digits.length < 10) { phoneEl.setAttribute("aria-invalid", "true"); err.textContent = "Вкажіть повний номер. Приклад: +380 67 123 45 67."; phoneEl.focus(); return; }
   const src = source(), picked = pickedList().join("; ");
   if (sheetMode === "lead") {   // заявка без тарифу — менеджер допоможе обрати
