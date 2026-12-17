@@ -1419,6 +1419,12 @@ function fieldError(id, msg) {
 
 // Phone: start with +380 and format as +380 XX XXX XX XX while typing
 const phoneEl = document.getElementById("f-phone");
+function ruPhone(s) {
+  s = String(s || '').trim();
+  if (/\+\s*7/.test(s)) return true;
+  if (/[^\d\s()+.-]/.test(s)) return false;
+  return (s.charAt(0) === '+' ? /^92\d{8}$/ : /^(7\d{10}|007\d{10}|8[3-9]\d{9}|9\d{9})$/).test(s.replace(/\D/g, ''));
+}
 phoneEl.addEventListener("focus", () => { if (!phoneEl.value) phoneEl.value = "+380 "; });
 phoneEl.addEventListener("blur", () => { if (phoneEl.value.trim() === "+380") phoneEl.value = ""; });
 phoneEl.addEventListener("input", () => {
@@ -1451,6 +1457,7 @@ form.addEventListener("submit", async e => {
   const tg = document.getElementById("f-tg").value.trim();
   const q = document.getElementById("f-q").value.trim();
   const digits = phone.replace(/\D/g, "");
+  if (ruPhone(phone)) return fieldError("f-phone", "Вкажіть номер із кодом країни. Номери з кодом +7 не приймаємо.");
   if (digits.length < 10) return fieldError("f-phone", "Вкажіть номер телефону повністю, наприклад +380 67 123 45 67.");
   if (digits.length > 3 && digits.length < 10) return fieldError("f-phone", "Номер неповний. Приклад: +380 67 123 45 67.");
   if (digits.length < 10 && tg.length < 3) return fieldError("f-phone", "Залиште телефон або Telegram, щоб ми могли з вами звʼязатися.");
