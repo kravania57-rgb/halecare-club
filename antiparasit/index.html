@@ -848,6 +848,7 @@ footer a:hover{color:var(--herb)}
         </div>
         <p class="f-picked" id="f-picked" hidden></p>
         <div class="field"><label for="f-phone">Ваш телефон</label><input id="f-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+380 67 123 45 67" enterkeyhint="go"></div>
+        <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none"><div id="ts-box"></div>
         <p class="f-err" id="f-err" aria-live="polite"></p>
         <p class="f-sum" id="f-sum" hidden></p>
         <button class="btn btn-mustard" type="submit" id="f-submit">Перейти до оплати <span class="ar">→</span></button>
@@ -1155,6 +1156,39 @@ phoneEl.addEventListener("input", () => {
   phoneEl.value = "+380 " + parts.join(" ");
 });
 
+// ===== Захист від ботів: Cloudflare Turnstile + приховане поле =====
+// Ключ сайту публічний; порожньо — перевірка вимкнена. Якщо вона не завантажилась, заявка все одно йде (скрипт лише позначить її).
+const TS_KEY = "";
+let tsId = null, tsTok = "", tsFail = false, tsAsk = false, tsWait = [];
+function tsSet(t) { tsTok = t || ""; tsFail = !t; tsAsk = false; tsWait.splice(0).forEach(f => f()); }
+function tsStart() {
+  if (!TS_KEY || document.getElementById("ts-js")) return;
+  window.haleTs = () => {
+    tsId = turnstile.render("#ts-box", { sitekey: TS_KEY, appearance: "interaction-only", language: "uk", size: "flexible",
+      callback: tsSet, "before-interactive-callback": () => { tsAsk = true; }, "expired-callback": () => { tsTok = ""; }, "error-callback": () => { tsSet(""); return true; } });
+  };
+  const s = document.createElement("script");
+  s.id = "ts-js"; s.async = true; s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=haleTs";
+  s.onerror = () => tsSet("");
+  document.head.appendChild(s);
+}
+async function human() {   // → поля для запиту; чекаємо перевірку до 5 секунд, а якщо треба поставити галочку — до хвилини
+  const hp = form.querySelector('[name="_honey"]');
+  const out = hp && hp.value ? { _honey: hp.value } : {};
+  if (!TS_KEY) return out;
+  tsStart();
+  if (!tsTok && !tsFail) await new Promise(r => {
+    tsWait.push(r);
+    const ask = () => { err.textContent = "Поставте галочку «Підтвердьте, що ви людина» над кнопкою."; setTimeout(r, 60000); };
+    if (tsAsk) ask(); else setTimeout(() => tsAsk ? ask() : r(), 5000);
+  });
+  if (tsTok) err.textContent = "";
+  if (tsTok) out.ts = tsTok;
+  return out;
+}
+function tsReset() { tsTok = ""; try { if (tsId !== null) turnstile.reset(tsId); } catch (x) {} }
+form.addEventListener("focusin", tsStart, { once: true });
+
 function source() {
   let utm = {};
   try { new URLSearchParams(location.search).forEach((v, k) => { if (/^utm_|^fbclid|^gclid/.test(k)) utm[k] = v; }); } catch (x) {}
@@ -1178,7 +1212,8 @@ form.addEventListener("submit", async e => {
   if (sheetMode === "lead") {   // заявка без тарифу — менеджер допоможе обрати
     submitBtn.disabled = true; submitBtn.textContent = "Надсилаємо…";
     try {
-      await post({ action: "ap_lead", tariff: "", phone: phone, picked: picked, source: src });
+      await post(Object.assign({ action: "ap_lead", tariff: "", phone: phone, picked: picked, source: src }, await human()));
+      tsReset();
       try { (window.dataLayer = window.dataLayer || []).push({ event: "lead", program: "ozdorovcha-30-11", tariff: "none" }); } catch (x) {}
       try { if (window.fbq) window.fbq("track", "Lead", { content_name: CONFIG.PROGRAM }); } catch (x) {}
       showDone("Менеджер звʼяжеться з вами найближчим часом і допоможе обрати формат участі.");
@@ -1189,6 +1224,7 @@ form.addEventListener("submit", async e => {
   }
   submitBtn.disabled = true; submitBtn.textContent = "Відкриваємо оплату…";
   let leadSent = false;
+  const hm = await human();
   try {
     // окрема заявка не потрібна: ap_pay сам надсилає в бот «перехід до оплати» з телефоном і пакетом (одне повідомлення замість двох)
     try { (window.dataLayer = window.dataLayer || []).push({ event: "lead", program: "ozdorovcha-30-11", tariff: chosenT }); } catch (x) {}
@@ -1198,12 +1234,12 @@ form.addEventListener("submit", async e => {
     if (d) {   // швидкий шлях: форма вже готова — телефон і повідомлення йдуть у фоні
       delete preForm[chosenT];
       d.fields.clientPhone = digits;
-      notifyClick({ action: "ap_click", ref: d.ref, tariff: chosenT, phone: phone, picked: picked, source: src, m: metaIds() });
+      notifyClick(Object.assign({ action: "ap_click", ref: d.ref, tariff: chosenT, phone: phone, picked: picked, source: src, m: metaIds() }, hm));
     } else {   // запасний шлях (старий): скрипт сам готує форму й надсилає повідомлення
-      try { d = await api({ action: "ap_pay", tariff: chosenT, phone: phone, picked: picked, source: src }); } catch (x) { d = null; }
+      try { d = await api(Object.assign({ action: "ap_pay", tariff: chosenT, phone: phone, picked: picked, source: src }, hm)); } catch (x) { d = null; }
     }
     if (!d || !d.ok || !d.action || !d.fields) {   // оплата не відкрилась — номер усе одно зберігаємо як заявку
-      leadSent = await post({ action: "ap_lead", tariff: chosenT, phone: phone, picked: picked, source: src }).then(() => true, () => false);
+      leadSent = await post(Object.assign({ action: "ap_lead", tariff: chosenT, phone: phone, picked: picked, source: src }, hm)).then(() => true, () => false);
       throw new Error((d && d.reason) || "pay");
     }
     leadSent = true;
