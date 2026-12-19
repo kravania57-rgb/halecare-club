@@ -1088,6 +1088,7 @@ footer .legal-foot a { text-decoration: underline; text-underline-offset: 3px; m
         </label>
       </div>
 
+      <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none"><div id="ts-box"></div>
       <p class="f-err" id="f-err" aria-live="polite"></p>
       <div class="q-nav">
         <button class="btn btn-ghost q-back" type="button" id="q-back" aria-label="Назад">←<span class="q-back-t"> Назад</span></button>
@@ -1438,6 +1439,39 @@ phoneEl.addEventListener("input", () => {
   phoneEl.value = "+380 " + parts.join(" ");
 });
 
+// ===== Захист від ботів: Cloudflare Turnstile + приховане поле =====
+// Ключ сайту публічний; порожньо — перевірка вимкнена. Якщо вона не завантажилась, заявка все одно йде (скрипт лише позначить її).
+const TS_KEY = "";
+let tsId = null, tsTok = "", tsFail = false, tsAsk = false, tsWait = [];
+function tsSet(t) { tsTok = t || ""; tsFail = !t; tsAsk = false; tsWait.splice(0).forEach(f => f()); }
+function tsStart() {
+  if (!TS_KEY || document.getElementById("ts-js")) return;
+  window.haleTs = () => {
+    tsId = turnstile.render("#ts-box", { sitekey: TS_KEY, appearance: "interaction-only", language: "uk", size: "flexible",
+      callback: tsSet, "before-interactive-callback": () => { tsAsk = true; }, "expired-callback": () => { tsTok = ""; }, "error-callback": () => { tsSet(""); return true; } });
+  };
+  const s = document.createElement("script");
+  s.id = "ts-js"; s.async = true; s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=haleTs";
+  s.onerror = () => tsSet("");
+  document.head.appendChild(s);
+}
+async function human() {   // → поля для запиту; чекаємо перевірку до 5 секунд, а якщо треба поставити галочку — до хвилини
+  const hp = form.querySelector('[name="_honey"]');
+  const out = hp && hp.value ? { _honey: hp.value } : {};
+  if (!TS_KEY) return out;
+  tsStart();
+  if (!tsTok && !tsFail) await new Promise(r => {
+    tsWait.push(r);
+    const ask = () => { err.textContent = "Поставте галочку «Підтвердьте, що ви людина» над кнопкою."; setTimeout(r, 60000); };
+    if (tsAsk) ask(); else setTimeout(() => tsAsk ? ask() : r(), 5000);
+  });
+  if (tsTok) err.textContent = "";
+  if (tsTok) out.ts = tsTok;
+  return out;
+}
+function tsReset() { tsTok = ""; try { if (tsId !== null) turnstile.reset(tsId); } catch (x) {} }
+form.addEventListener("focusin", tsStart, { once: true });
+
 async function send(payload) {
   const url = CONFIG.SUBMIT_URL;
   if (/script\.google\.com/.test(url)) {
@@ -1489,14 +1523,15 @@ form.addEventListener("submit", async e => {
   submitBtn.disabled = true; submitBtn.textContent = "Надсилаємо…";
   try {
     // Booking: show the payment step at once, the notice goes to the bot in the background (one retry)
-    const sending = send(payload);
+    const hm = await human();
+    const sending = send(Object.assign(payload, hm));
     if (join) sending.catch(() => setTimeout(() => send(payload).catch(() => {}), 1500));
     else await sending;
     try { (window.dataLayer = window.dataLayer || []).push({ event: "lead", lead_type: mode, package: pkg }); } catch (x) {}
     try { if (window.fbq) window.fbq("track", join ? "InitiateCheckout" : "Lead", { content_name: PKG_NAME[pkg] }); } catch (x) {}
     form.hidden = true; done.hidden = false;
     const fam = join && document.getElementById("f-family").checked;
-    lastOrder = { pkg: pkg, family: fam, phone: phone, total: PRICE[pkg] + (fam ? FAMILY_PRICE[pkg] : 0) };
+    lastOrder = { pkg: pkg, family: fam, phone: phone, ts: hm.ts, total: PRICE[pkg] + (fam ? FAMILY_PRICE[pkg] : 0) };
     document.getElementById("done-title").textContent = join ? "Залишився один крок: оплата" : "Дякуємо!";
     document.getElementById("done-text").innerHTML = join
       ? "Пакет «" + PKG_NAME[pkg] + "». Місце закріплюється за вами після оплати: повністю або передплатою 100 $."
@@ -1507,7 +1542,7 @@ form.addEventListener("submit", async e => {
     document.getElementById("pay-full").innerHTML = "Оплатити повністю · " + fmt(lastOrder.total) + ' <span class="arrow">→</span>';
     document.getElementById("pay-err").textContent = "";
     if (join) prefetchPay(lastOrder);
-    form.reset();
+    form.reset(); tsReset();
   } catch (x) {
     if (!/(^|\.)halecare\.club$/.test(location.hostname) && !/^(localhost|127\.)/.test(location.hostname)) {
       err.innerHTML = 'Це попередній перегляд сторінки: звідси заявки не надсилаються. На сайті <a href="https://halecare.club" target="_blank" rel="noopener">halecare.club</a> форма працює.';
@@ -1618,7 +1653,7 @@ async function startPayment(kind, btn) {
     const data = await fetchPay(kind, lastOrder);
     const fields = Object.assign({}, data.fields, { clientPhone: lastOrder.phone.replace(/\D/g, "") });
     // tell the bot about the attempt (with the phone) without making the visitor wait
-    try { navigator.sendBeacon(CONFIG.SUBMIT_URL, new Blob([JSON.stringify({ action: "payclick", ref: fields.orderReference, phone: lastOrder.phone })], { type: "text/plain;charset=utf-8" })); } catch (x) {}
+    try { navigator.sendBeacon(CONFIG.SUBMIT_URL, new Blob([JSON.stringify({ action: "payclick", ref: fields.orderReference, phone: lastOrder.phone, ts: lastOrder.ts })], { type: "text/plain;charset=utf-8" })); } catch (x) {}
     const f = document.createElement("form");
     f.method = "POST"; f.action = data.action; f.acceptCharset = "utf-8"; f.style.display = "none";
     Object.keys(fields).forEach(k => { const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = fields[k]; f.appendChild(i); });
