@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Діагностика для плану оздоровлення</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Calvino';src:url(/font-calvino.woff2) format('woff2');font-weight:400;font-display:swap}
+:root{ /* layout: one 620px column; each step = pill eyebrow + serif title + gradient cards of tick rows; pill actions pinned at the bottom. Single light theme, HALE club palette. */
+  color-scheme:light;
+  --bg:#F7F6F1; --ink:#042C29; --text:#3A4034; --muted:#5C6353; --line:#DCE2D5; --surface:#FFFFFF;
+  --sage:#E4EDE0; --lime:#DBE6BF; --peach:#F5E4D8; --clay:#C0764E; --clay-d:#96522E; --moss:#8A9A86;
+  --display:'Calvino','Literata',Georgia,'Times New Roman',serif; --body:'Onest',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --shadow:0 1px 2px rgba(4,44,41,.04),0 18px 40px -24px rgba(4,44,41,.18);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{color:var(--text);font:400 16px/1.5 var(--body);-webkit-text-size-adjust:100%;background-color:var(--bg);
+  background-image:radial-gradient(760px 420px at 105% -6%,var(--sage),transparent 62%),radial-gradient(620px 460px at -12% 34%,var(--peach),transparent 60%),radial-gradient(700px 520px at 108% 92%,var(--lime),transparent 60%);
+  background-attachment:fixed}
+h1,h2{font-family:var(--display);font-weight:400;color:var(--ink);text-wrap:balance;margin:0;letter-spacing:-.025em}
+h1 em,h2 em{font-style:normal;color:var(--clay)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.app{max-width:652px;margin:0 auto;padding:0 16px;min-height:100%;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:2;padding:14px 0 10px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,var(--bg) 70%,rgba(247,246,241,0))}
+.toprow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{display:flex;flex-direction:column;line-height:1.1;color:var(--ink)}
+.logo b{font:400 20px/1 var(--display);letter-spacing:.2em}
+.logo small{font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.stepno{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:var(--surface);border-radius:999px;padding:7px 14px;box-shadow:var(--shadow);font-variant-numeric:tabular-nums}
+.stepno:empty{display:none}
+.bar{height:6px;border-radius:999px;background:rgba(4,44,41,.08);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--ink),var(--moss) 62%,var(--clay));transition:width .3s ease}
+
+main{padding:18px 0 28px;display:flex;flex-direction:column;gap:18px;outline:none}
+.eyebrow{align-self:flex-start;display:inline-flex;align-items:center;gap:10px;background:var(--surface);border-radius:999px;padding:5px 14px 5px 5px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink);box-shadow:var(--shadow)}
+.eyebrow b{font-weight:500;background:linear-gradient(135deg,var(--peach),#EBC9B2);color:var(--clay-d);border-radius:999px;padding:4px 10px}
+h1{font-size:40px;line-height:1.02}
+h2{font-size:32px;line-height:1.06}
+.lead{margin:0;color:var(--muted);max-width:56ch}
+.note{margin:0;font-size:14px;color:var(--muted);max-width:60ch}
+.banner{margin:0;padding:10px 16px;border-radius:14px;background:linear-gradient(135deg,var(--peach),#FBF1EA);color:var(--clay-d);font-size:14px;font-weight:500}
+
+.card{border-radius:22px;padding:18px;background:linear-gradient(160deg,#fff 45%,var(--tint,var(--sage)));box-shadow:var(--shadow)}
+.t-peach{--tint:var(--peach)} .t-lime{--tint:var(--lime)} .t-sage{--tint:var(--sage)}
+.hero{border-radius:28px;padding:26px 22px;display:flex;flex-direction:column;gap:16px;background:linear-gradient(150deg,#fff 30%,var(--sage) 70%,var(--lime));box-shadow:var(--shadow)}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;font-size:13.5px}
+.facts li{background:rgba(255,255,255,.8);border-radius:999px;padding:6px 13px;color:var(--ink)}
+.inside{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;counter-reset:n}
+.inside li{counter-increment:n;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.72);font-size:14.5px;color:var(--ink)}
+.inside li::before{content:counter(n);flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-content:center;font-size:12px;background:linear-gradient(135deg,var(--sage),var(--lime));font-variant-numeric:tabular-nums}
+
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:18px 10px}
+.f{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;min-width:0;border:0;margin:0;padding:0}
+.f.third{grid-column:span 2}
+.f>label,.f>legend{font-weight:600;color:var(--ink);padding:0}
+.f>legend{margin-bottom:10px}
+.opt-tag{font-weight:400;color:var(--muted);font-size:13.5px}
+.hint{margin:-4px 0 0;font-size:14px;color:var(--muted)}
+fieldset.f .hint{margin:-6px 0 10px}
+input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:14px;padding:11px 14px}
+textarea{min-height:84px;resize:vertical}
+input[type=text]:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:1px;border-color:var(--ink)}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opts.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.opt{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.78);cursor:pointer;line-height:1.35;color:var(--ink);transition:background-color .15s,border-color .15s}
+.opt input{-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;margin:0;border:1.5px solid var(--moss);background:#fff;border-radius:7px;display:grid;place-content:center}
+.opt input[type=radio]{border-radius:50%}
+.opt input:checked{background:var(--ink);border-color:var(--ink)}
+.opt input[type=checkbox]:checked::after{content:"";width:11px;height:6px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:translateY(-1px) rotate(-45deg)}
+.opt input[type=radio]:checked::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+.opt:has(input:checked){border-color:var(--ink);background:linear-gradient(135deg,var(--sage),var(--lime))}
+.opt:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+.opt.none{border-style:dashed}
+.opts.scale{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.opts.scale .opt{position:relative;justify-content:center;padding:11px 0;font-variant-numeric:tabular-nums}
+.opts.scale .opt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;cursor:pointer}
+.opts.scale .opt>span{flex:none}
+.opts.scale .opt:has(input:checked){background:linear-gradient(135deg,var(--ink),#1D5F54);color:#fff}
+.opt>span{flex:1;min-width:0}
+.was{display:inline-block;margin-left:6px;font-size:12px;color:var(--clay-d);background:rgba(255,255,255,.75);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.err{margin:0;color:#A3381F;font-size:14px;font-weight:500}
+.count{font-weight:400;color:var(--muted);font-size:13.5px;font-variant-numeric:tabular-nums}
+.info h3{margin:0 0 8px;font:600 16px/1.3 var(--body);color:var(--ink)}
+.info ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.info li{display:flex;gap:10px;align-items:flex-start}
+.info li::before{content:"";flex:none;width:18px;height:18px;margin-top:2px;border-radius:50%;background:var(--lime) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.4l2.6 2.6L13 6.6' fill='none' stroke='%23042C29' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
+
+.nav{position:sticky;bottom:0;padding:14px 0 16px;display:flex;gap:10px;margin-top:auto;background:linear-gradient(0deg,var(--bg) 72%,rgba(247,246,241,0))}
+.nav[hidden]{display:none}
+button{font:400 13px/1.2 var(--body);letter-spacing:.07em;text-transform:uppercase;border-radius:999px;padding:17px 24px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button.go{flex:1;border:0;color:#fff;background:linear-gradient(135deg,var(--ink),#0F4A43 70%,#1D5F54);box-shadow:0 24px 60px -24px rgba(4,44,41,.45)}
+button.go::after{content:"  →"}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+.status{margin:0;padding:12px 16px;border-radius:14px;background:linear-gradient(135deg,var(--sage),var(--lime));color:var(--ink);font-weight:500;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.status.fail,.status.preview{background:linear-gradient(135deg,var(--peach),#FBF1EA);color:var(--clay-d)}
+.status button{padding:10px 16px;font-size:12px}
+.res{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.res>li{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.res .nm{font:400 21px/1.15 var(--display);color:var(--ink);letter-spacing:-.01em}
+.pl{grid-column:1/-1;margin:0;padding-left:18px;list-style:disc;display:flex;flex-direction:column;gap:5px;font-size:14.5px;color:var(--text)}
+.pill{font-size:12px;letter-spacing:.05em;text-transform:uppercase;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.8);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:420px){h1{font-size:33px}h2{font-size:28px}.card{padding:16px 14px}.hero{padding:22px 16px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="toprow">
+      <div class="logo"><b>HALE</b><small>Клуб сімейного здоровʼя</small></div>
+      <span class="stepno" id="stepno"></span>
+    </div>
+    <div class="bar" id="bar" role="progressbar" aria-label="Прогрес анкети" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i style="width:0%"></i></div>
+  </header>
+  <main id="view" tabindex="-1">
+    <h1>Діагностика для вашого плану <em>оздоровлення</em></h1>
+    <p class="lead">Анкета завантажується. Якщо цей текст не зникає, увімкніть JavaScript у браузері.</p>
+  </main>
+  <footer class="nav" id="nav"></footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ───────── Налаштування ───────── */
+const CFG = {
+  ENDPOINT: 'https://script.google.com/macros/s/AKfycbzeRszDyO1zubxPFndqFhQSD-liPLe7PiLysVy4N-LyOYUrtaM4jkMzzDYQSscEpyhq/exec',            // лише якщо сторінка стоїть не в Apps Script: URL веб-застосунку (…/exec)
+  DRAFT_KEY: 'hale-diag-draft-v2'
+};
+const SYS = {
+  gut: 'ШКТ',
+  liver: 'Печінка та жовчний',
+  lymph: 'Лімфа',
+  para: 'Більш детальна оцінка стану',
+  iron: 'Залізодефіцит',
+  fem: 'Жіноче здоровʼя'
+};
+const SYS_COL = { para: 'Детальна оцінка стану (паразити)' };   // назва в таблиці, якщо відрізняється від назви в анкеті
+const SYS_ORDER = ['gut', 'liver', 'lymph', 'para', 'iron', 'fem'];
+
+const num = v => (v === '' || v == null) ? NaN : Number(String(v).replace(',', '.'));
+const isFem = a => a.sex === 'f';
+const cyc = a => a.f_status === 'reg' || a.f_status === 'irreg';
+const meno = a => a.f_status === 'meno';
+const began = a => !!a.f_status;
+const scale10 = () => Array.from({ length: 10 }, (_, i) => ({ v: String(i + 1), label: String(i + 1) }));
+
+/* ───────── Питання ─────────
+   Кожен блок = окрема система (sys). Усі ознаки блоку йдуть у бал цієї системи.
+   k    — спільна ознака: якщо її позначено в одному блоці, вона сама позначається в інших, де повторюється
+   sys  — (лише «Язик») у які системи зараховується ознака
+   attn — потрапляє в службову колонку «Особлива увага» в таблиці
+   col  — назва колонки в Google Таблиці */
+const STEPS = [
+{ id: 'about', base: true, eyebrow: 'Базова анкета', title: 'Знайомство', lead: 'Кілька базових даних, щоб план був саме про вас.', fields: [
+  { id: 'name', kind: 'text', req: true, label: 'Імʼя та прізвище', col: 'Імʼя' },
+  { id: 'contact', kind: 'text', req: true, label: 'Telegram або телефон', hint: 'Щоб Юлія могла з вами звʼязатися.', col: 'Контакт' },
+  { id: 'age', kind: 'num', req: true, third: true, max: 110, label: 'Вік', col: 'Вік' },
+  { id: 'height', kind: 'num', third: true, label: 'Зріст, см', col: 'Зріст, см' },
+  { id: 'weight', kind: 'num', third: true, label: 'Вага, кг', col: 'Вага, кг' },
+  { id: 'sex', kind: 'one', req: true, row: true, label: 'Стать', col: 'Стать',
+    opts: [{ v: 'f', label: 'Жіноча' }, { v: 'm', label: 'Чоловіча' }] },
+  { id: 'rate', kind: 'one', scale: true, label: 'Як ви оцінюєте своє здоровʼя зараз?', hint: '1 — дуже погано, 10 — чудово.', col: 'Оцінка здоровʼя, 1–10', opts: scale10() },
+  { id: 'goal', kind: 'area', label: 'Що турбує найбільше? Якого результату хочете за 5 місяців?', hint: 'Напишіть і те, що хотілося б покращити, навіть якщо воно суттєво не турбує.', col: 'Головний запит' },
+  { id: 'prio', kind: 'many', label: 'Що для вас найважливіше на найближчі роки?', col: 'Пріоритети', items: [
+    { id: 'pr1', label: 'Енергія та працездатність' },
+    { id: 'pr2', label: 'Здорове довголіття' },
+    { id: 'pr3', label: 'Профілактика сімейних ризиків' },
+    { id: 'pr4', label: 'Здоровʼя серця та судин' },
+    { id: 'pr5', label: 'Здоровʼя мозку та памʼяті' },
+    { id: 'pr6', label: 'Гормональне здоровʼя' },
+    { id: 'pr7', label: 'Репродуктивне здоровʼя' },
+    { id: 'pr8', label: 'Здоровʼя ШКТ' },
+    { id: 'pr9', label: 'Оптимальна вага та метаболічне здоровʼя' },
+    { id: 'pr10', label: 'Мʼязова маса, сила та здоровʼя кісток' }
+  ] }
+] },
+
+{ id: 'health', base: true, eyebrow: 'Базова анкета', title: 'Історія здоровʼя', lead: 'Поля можна пропустити, якщо нема чого додати.', fields: [
+  { id: 'dx', kind: 'area', label: 'Значні захворювання та встановлені зараз діагнози', col: 'Діагнози' },
+  { id: 'meds', kind: 'area', label: 'Ліки та добавки, які приймаєте регулярно', col: 'Ліки й добавки' }
+] },
+
+{ id: 'life', base: true, eyebrow: 'Базова анкета', title: 'Спосіб життя', lead: 'Харчування, сон, рух і стрес.', fields: [
+  { id: 'diet', kind: 'many', label: 'Як би ви описали своє харчування?', col: 'Харчування', items: [
+    { id: 'di1', label: 'Переважно домашнє та збалансоване' },
+    { id: 'di2', label: 'Багато овочів та цільних продуктів' },
+    { id: 'di3', label: 'Нерегулярне харчування' },
+    { id: 'di4', label: 'Багато солодкого, випічки' },
+    { id: 'di5', label: 'Часто їм готову або ультраоброблену їжу' },
+    { id: 'di6', label: 'Маю спеціальний тип харчування' }
+  ] },
+  { id: 'diet_type', kind: 'text', show: a => (a.diet || []).includes('di6'), label: 'Який саме тип харчування?', col: 'Харчування: тип' },
+  { id: 'meal', kind: 'many', label: 'Що буває після їжі?', col: 'Після їжі', items: [
+    { id: 'me1', label: 'Важкість' },
+    { id: 'me2', label: 'Печія' },
+    { id: 'me3', label: 'Сильна тяга до солодкого' }
+  ] },
+  { id: 'sleep_h', kind: 'text', label: 'Скільки годин у середньому спите?', col: 'Сон, годин' },
+  { id: 'rested', kind: 'one', label: 'Чи прокидаєтесь відпочилими?', col: 'Сон: відпочинок',
+    opts: [{ v: 'yes', label: 'Так' }, { v: 'some', label: 'Не завжди' }, { v: 'no', label: 'Часто прокидаюсь без сил' }] },
+  { id: 'sleep', kind: 'many', label: 'Що буває зі сном?', col: 'Сон: особливості', items: [
+    { id: 'sl1', label: 'Нічні пробудження' },
+    { id: 'sl2', label: 'Хропіння' },
+    { id: 'sl3', label: 'Складнощі із засинанням' }
+  ] },
+  { id: 'act_n', kind: 'text', label: 'Скільки разів на тиждень маєте фізичну активність?', col: 'Активність, разів на тиждень' },
+  { id: 'act', kind: 'many', label: 'Яку саме?', col: 'Активність: види', items: [
+    { id: 'ac0', label: 'Практично немає', none: true },
+    { id: 'ac1', label: 'Ходьба' },
+    { id: 'ac2', label: 'Силові тренування' },
+    { id: 'ac3', label: 'Кардіо' },
+    { id: 'ac4', label: 'Йога, мобільність' },
+    { id: 'ac5', label: 'Активний спорт' }
+  ] },
+  { id: 'stress', kind: 'one', scale: true, label: 'Рівень стресу зараз', hint: '1 — мінімальний, 10 — максимальний.', col: 'Стрес, 1–10', opts: scale10() },
+  { id: 'recover', kind: 'one', row: true, label: 'Чи маєте достатньо часу для відновлення?', col: 'Час на відновлення',
+    opts: [{ v: 'yes', label: 'Так' }, { v: 'some', label: 'Не завжди' }, { v: 'no', label: 'Ні' }] }
+] },
+
+{ id: 'gut', sys: 'gut', eyebrow: 'ШКТ', title: 'Кишківник і травлення', lead: 'Спершу звіртеся з нормою, потім позначте все, що буває у вас.', fields: [
+  { id: 'gut_norm', kind: 'info', title: 'Як має бути в нормі', list: [
+    'Стілець регулярний, щодня, оформлений: зранку, до їжі, кави чи води',
+    'Дефекація без болю та дискомфорту',
+    'Немає закрепів і здуття',
+    'Немає болю в кишківнику в будь-який час',
+    'Масаж живота безболісний',
+    'Немає дефіцитних станів',
+    'Немає слизу, крові, паразитів у калі',
+    'Овочі, зелень і плоди, зокрема свіжі й сирі, засвоюються легко, без здуття' ] },
+  { id: 'stool', kind: 'one', short: 'Стілець', label: 'Який у вас стілець?', col: 'ШКТ: стілець',
+    opts: [{ v: 'am', label: 'Щодня зранку, оформлений' }, { v: 'daily', label: 'Щодня, але не зранку', hit: true },
+           { v: 'rare', label: 'Не щодня', hit: true }, { v: 'mixed', label: 'Нестійкий: то закреп, то послаблення', hit: true }] },
+  { id: 'gut', kind: 'many', label: 'Що з цього буває у вас?', col: 'ШКТ: позначено', items: [
+    { id: 'g1', label: 'Закрепи, твердий кал або відчуття неповного випорожнення' },
+    { id: 'g2', label: 'Біль чи дискомфорт під час дефекації' },
+    { id: 'g3', label: 'Здуття живота' },
+    { id: 'g4', label: 'Біль у животі' },
+    { id: 'g5', label: 'Болісність під час масажу живота' },
+    { id: 'g6', label: 'Підтверджені дефіцити вітамінів або мінералів' },
+    { id: 'g7', label: 'Слиз, кров або видимі паразити в калі', attn: true },
+    { id: 'g8', label: 'Здуття чи дискомфорт після овочів, зелені та фруктів, зокрема сирих' },
+    { id: 'g9', label: 'Нудота або блювання', k: 'nausea' },
+    { id: 'g10', label: 'Неприємний запах чи присмак у роті за здорових зубів і ясен', k: 'breath' },
+    { id: 'g11', label: 'Слабкість або виражена сонливість після їжі', k: 'postmeal' },
+    { id: 'g12', label: 'Недостатня чи надмірна вага або її незрозумілі зміни' },
+    { id: 'g13', label: 'Часті інфекції', k: 'colds' },
+    { id: 'g14', label: 'Повторні порушення вагінальної мікрофлори або діагностовані запальні захворювання', show: isFem }
+  ] }
+] },
+
+{ id: 'liver', sys: 'liver', eyebrow: 'Печінка', title: 'Печінка та жовчний', lead: 'Позначте все, що стосується вас.', fields: [
+  { id: 'abx', kind: 'one', label: 'Антибіотики за останні 2–3 роки', col: 'Печінка: антибіотики',
+    opts: [{ v: 'no', label: 'Не було' }, { v: 'one', label: '1 курс', hit: true }, { v: 'many', label: '2 курси і більше', hit: true }] },
+  { id: 'horm', kind: 'one', label: 'Гормональні препарати', col: 'Печінка: гормональні препарати',
+    opts: [{ v: 'no', label: 'Не було' }, { v: 'past', label: 'Були раніше', hit: true }, { v: 'now', label: 'Приймаю зараз', hit: true }] },
+  { id: 'nsaid', kind: 'one', label: 'Знеболювальні та жарознижувальні', col: 'Печінка: знеболювальні',
+    opts: [{ v: 'never', label: 'Ніколи' }, { v: 'rare', label: 'Рідко' },
+           { v: 'month', label: 'Кілька разів на місяць', hit: true }, { v: 'week', label: 'Щотижня або частіше', hit: true }] },
+  { id: 'liver_f', kind: 'many', show: isFem, label: 'Гормональні порушення', hint: 'Особливо на тлі естрогендомінування.', col: 'Печінка: гормональні порушення', items: [
+    { id: 'v1', label: 'Ендометріоз', k: 'endo' },
+    { id: 'v2', label: 'Міома матки', k: 'myoma' },
+    { id: 'v3', label: 'Фіброзно-кістозна мастопатія', k: 'fcm' },
+    { id: 'v4', label: 'Синдром полікістозних яєчників (СПКЯ)', k: 'pcos' },
+    { id: 'v5', label: 'Рясні менструації' },
+    { id: 'v6', label: 'Міжменструальні кровотечі' }
+  ] },
+  { id: 'liver_skin', kind: 'many', label: 'Судини та шкіра', col: 'Печінка: судини та шкіра', items: [
+    { id: 'v7', label: 'Варикоз' },
+    { id: 'v8', label: 'Проблеми з судинами, судинні зірочки' },
+    { id: 'v9', label: 'Червоні точки на тілі' },
+    { id: 'v10', label: 'Пігментація на обличчі та тілі' },
+    { id: 'v11', label: 'Псоріаз' },
+    { id: 'v12', label: 'Розацеа' },
+    { id: 'v13', label: 'Інші шкірні захворювання' }
+  ] },
+  { id: 'liver_bile', kind: 'many', label: 'Жовчний', col: 'Печінка: жовчний', items: [
+    { id: 'v14', label: 'Порушений жовчовідтік' },
+    { id: 'v15', label: 'Болі у правому підреберʼї' },
+    { id: 'v16', label: 'Гіркота в роті' },
+    { id: 'v17', label: 'Неприємний запах із рота', k: 'breath' }
+  ] },
+  { id: 'liver_mood', kind: 'many', label: 'Самопочуття', col: 'Печінка: самопочуття', items: [
+    { id: 'v18', label: 'Хронічні мігрені, головні болі', k: 'head' },
+    { id: 'v19', label: 'Дратівливість', k: 'irrit' },
+    { id: 'v20', label: 'Сонливість', k: 'sleepy' },
+    { id: 'v21', label: 'Плаксивість' }
+  ] }
+] },
+
+{ id: 'lymph', sys: 'lymph', eyebrow: 'Лімфа', title: 'Лімфатична система', lead: 'Як зрозуміти, що лімфатична система в напрузі? Позначте все, що є у вас.', fields: [
+  { id: 'lymph', kind: 'many', label: 'Що з цього про вас?', col: 'Лімфа: позначено', items: [
+    { id: 'l1', label: 'Слиз зранку, ввечері чи протягом дня: нежить, слиз із горла, відхаркування' },
+    { id: 'l1f', label: 'Постійні виділення', show: isFem },
+    { id: 'l2', label: 'Набряки, особливо ті, що зʼявляються не зранку, а вдень чи ввечері й минають після сну' },
+    { id: 'l3', label: 'Целюліт' },
+    { id: 'l4', label: 'Неприємний запах поту' },
+    { id: 'l5', label: 'Дрібні висипи на обличчі (не великі гнійні, а саме дрібні)' },
+    { id: 'l6', label: 'Висипи на ногах або руках' },
+    { id: 'l7a', label: 'Кісти грудей', k: 'brcyst', show: isFem },
+    { id: 'l7b', label: 'Фіброзно-кістозна мастопатія', k: 'fcm', show: isFem },
+    { id: 'l8', label: 'Ендометріоз', k: 'endo', show: isFem },
+    { id: 'l9', label: 'Збільшені лімфатичні вузли, біль чи дискомфорт при натисканні' },
+    { id: 'l10', label: 'Аутоімунні процеси' },
+    { id: 'l11', label: 'Хронічно підвищена температура тіла: 37–37,2' },
+    { id: 'l12', label: 'Хронічний риніт, синусит, гайморит, тонзиліт, цистит' },
+    { id: 'l13', label: 'Аденоїди' },
+    { id: 'l14', label: 'Герпес' }
+  ] }
+] },
+
+{ id: 'para', sys: 'para', eyebrow: 'Оцінка стану', title: 'Більш детальна оцінка стану', lead: 'Позначте все, що є у вас.', fields: [
+  { id: 'para', kind: 'many', label: 'Що з цього про вас?', col: 'Детальна оцінка стану (паразити): позначено', items: [
+    { id: 'p1a', label: 'Поліпи матки або ендометрія', show: isFem },
+    { id: 'p1b', label: 'Поліп жовчного міхура' },
+    { id: 'p2', label: 'Міома матки', k: 'myoma', show: isFem },
+    { id: 'p3', label: 'Висипи на шкірі, дерматити, особливо ті, що не коригуються харчуванням' },
+    { id: 'p4', label: 'Важко набрати вагу' },
+    { id: 'p5', label: 'Анемія, дефіцитні стани, які ви довго коригуєте харчуванням чи БАДами, але питання не вирішується' },
+    { id: 'p6', label: 'Випадіння волосся', k: 'hair' },
+    { id: 'p7a', label: 'Нудота', k: 'nausea' },
+    { id: 'p7b', label: 'Зниження апетиту', k: 'appetite' },
+    { id: 'p7c', label: 'Сильне здуття' },
+    { id: 'p8a', label: 'Головні болі', k: 'head' },
+    { id: 'p9', label: 'Часті застуди', k: 'colds' },
+    { id: 'p10a', label: 'Хронічна втома', k: 'fatigue' },
+    { id: 'p10b', label: 'Важко прокидатися зранку' },
+    { id: 'p11', label: 'Сильні висипи запального характеру на тілі' },
+    { id: 'p12', label: 'Немає енергії до життя, апатія, депресія' },
+    { id: 'p13a', label: 'Активність вірусів' },
+    { id: 'p13b', label: 'Папіломи на тілі' }
+  ] }
+] },
+
+{ id: 'iron', sys: 'iron', eyebrow: 'Залізо', title: 'Залізодефіцит', lead: 'Позначте все, що є у вас.', fields: [
+  { id: 'iron', kind: 'many', label: 'Що з цього про вас?', col: 'Залізодефіцит: позначено', items: [
+    { id: 'i1', label: 'Постійна втома, слабкість, відсутність енергії', k: 'fatigue' },
+    { id: 'i2', label: 'Сонливість навіть після повноцінного сну', k: 'sleepy' },
+    { id: 'i3', label: 'Зниження працездатності та фізичної витривалості' },
+    { id: 'i4a', label: 'Запаморочення', k: 'dizzy' },
+    { id: 'i4b', label: 'Головний біль', k: 'head' },
+    { id: 'i5', label: 'Випадіння та ламкість волосся', k: 'hair' },
+    { id: 'i6', label: 'Ламкість, стоншення та розшарування нігтів' },
+    { id: 'i7', label: 'Печіння, болючість та згладженість сосочків язика' },
+    { id: 'i8', label: 'Зниження апетиту', k: 'appetite' },
+    { id: 'i9', label: 'Погіршення памʼяті та концентрації уваги, «туман у голові»' },
+    { id: 'i10', label: 'Слабкість або виражена сонливість після їжі', k: 'postmeal' },
+    { id: 'i11', label: 'Підвищена дратівливість', k: 'irrit' },
+    { id: 'i12', label: 'Сухість і блідість шкіри' }
+  ] }
+] },
+
+{ id: 'tongue', eyebrow: 'Язик', title: 'Діагностика за язиком', lead: 'Язик є дзеркалом організму. Подивіться на нього в дзеркалі при денному світлі, найкраще зранку до їжі, і позначте все, що бачите.', fields: [
+  { id: 'tongue', kind: 'many', label: 'Який вигляд має язик?', col: 'Язик', items: [
+    { id: 't0', label: 'Мʼякий, світло-рожевий, без нальоту', none: true },
+    { id: 't1', label: 'Блідий і гладенький', sys: ['gut', 'iron'] },
+    { id: 't2', label: 'Жовтий', sys: ['liver'] },
+    { id: 't3', label: 'Синюшний відтінок верхньої й особливо нижньої поверхні', sys: [], attn: true },
+    { id: 't4', label: 'Обкладений грубим білим або біло-сірим товстим нальотом, плями схожі на сир', sys: ['gut'] },
+    { id: 't5', label: 'Грубі запалені сосочки по всій поверхні, язик ніби «обпечений»', sys: ['gut'] },
+    { id: 't6', label: '«Географічний»: червоні острівці без сосочків зі світлими піднятими краями, що мігрують', sys: ['gut', 'liver'] },
+    { id: 't7', label: 'Почервоніння й легка болючість кінчика', sys: [] },
+    { id: 't8', label: 'Тонкий білуватий наліт, який легко знімається', sys: ['gut'] },
+    { id: 't9', label: 'Металевий присмак у роті', sys: ['liver'] },
+    { id: 't10', label: 'Наліт у ділянці кореня язика', sys: ['gut'] },
+    { id: 't11', label: 'Відбитки зубів на язиці, частіше на боковій поверхні', sys: ['gut'] },
+    { id: 't12', label: 'Наліт зʼявився після прийому ліків, зокрема антибіотиків', sys: ['gut'] },
+    { id: 't13', label: 'Плями чи виразки, які не змінюються й не зникають понад 2 тижні; біло-червоні плями, ущільнення', sys: [], attn: true },
+    { id: 't14', label: 'Жовті склери чи шкіра, темна сеча, світлий кал', sys: ['liver'], attn: true },
+    { id: 't15', label: 'Синюшність губ чи язика разом із задишкою або набряками', sys: [], attn: true }
+  ] }
+] },
+
+{ id: 'fem', sys: 'fem', eyebrow: 'Жіноче здоровʼя', title: 'Гормональне здоровʼя жінки', lead: 'Останній блок. Відповіді побачить лише Юлія.', show: isFem, fields: [
+  { id: 'f_cycle_norm', kind: 'info', title: 'Як має бути в нормі', list: [
+    'Цикл регулярний, триває 21–35 днів',
+    'Менструація триває 3–7 днів',
+    'Рясність помірна, без великих згустків',
+    'Без сильного болю, знеболювальні не потрібні',
+    'Між менструаціями немає кровотеч і мазні',
+    'Виділення в невеликій кількості, прозорі чи світлі, без запаху, болю та свербіння' ] },
+  { id: 'f_dx', kind: 'many', label: 'Чи поставлено якийсь із цих діагнозів?', col: 'Жіноче: діагнози', items: [
+    { id: 'f1', label: 'Міома матки', k: 'myoma' },
+    { id: 'f2', label: 'Передменструальний синдром (ПМС)' },
+    { id: 'f3', label: 'Передменструальний дисфоричний розлад' },
+    { id: 'f4', label: 'Синдром полікістозних яєчників (СПКЯ)', k: 'pcos' },
+    { id: 'f5', label: 'Кісти яєчників' },
+    { id: 'f6', label: 'Ендометріоз', k: 'endo' },
+    { id: 'f7', label: 'Тяжкий перебіг менструації' },
+    { id: 'f8', label: 'Затримки менструації' },
+    { id: 'f9', label: 'Кісти грудей', k: 'brcyst' },
+    { id: 'f10', label: 'Фіброзно-кістозна мастопатія', k: 'fcm' },
+    { id: 'f11', label: 'Фіброаденома грудей' }
+  ] },
+  { id: 'f_dx_details', kind: 'area', show: a => (a.f_dx || []).length > 0, label: 'Якщо так, напишіть результат УЗД чи аналізів', col: 'Жіноче: УЗД, аналізи' },
+  { id: 'f_status', kind: 'one', req: true, label: 'Менструації зараз', col: 'Жіноче: менструації зараз',
+    opts: [{ v: 'reg', label: 'Є, цикл регулярний' }, { v: 'irreg', label: 'Є, цикл нерегулярний' },
+           { v: 'preg', label: 'Немає: вагітність' }, { v: 'bf', label: 'Немає: грудне вигодовування' },
+           { v: 'meno', label: 'Немає: менопауза' }, { v: 'other', label: 'Немає з іншої причини' }] },
+  { id: 'f_preg', kind: 'text', label: 'Вагітності, пологи, грудне вигодовування', col: 'Жіноче: вагітності, пологи, ГВ' },
+  { id: 'f_cycle_len', kind: 'text', show: cyc, label: 'Тривалість менструального циклу', col: 'Жіноче: тривалість циклу' },
+  { id: 'f_mens_len', kind: 'text', show: cyc, label: 'Тривалість менструації', col: 'Жіноче: тривалість менструації' },
+  { id: 'f_count', kind: 'text', show: cyc, label: 'Кількість менструацій за останній рік', col: 'Жіноче: менструацій за рік' },
+  { id: 'f_flow', kind: 'one', row: true, show: cyc, label: 'Рясність менструації', col: 'Жіноче: рясність',
+    opts: [{ v: 'low', label: 'Мізерні' }, { v: 'mid', label: 'Помірні' }, { v: 'high', label: 'Рясні' }] },
+  { id: 'f_pain', kind: 'one', row: true, show: cyc, label: 'Болючість менструації', col: 'Жіноче: болючість',
+    opts: [{ v: 'no', label: 'Немає' }, { v: 'mild', label: 'Легка' }, { v: 'mod', label: 'Помірна' }, { v: 'sev', label: 'Сильна' }] },
+  { id: 'f_norm', kind: 'info', show: began, title: 'Здорові виділення', list: [
+    'Утворюються в невеликій кількості, прозорі, без запаху, без болю та свербіння',
+    'Прозорі тягучі, слизові, як яєчний білок, частіше в період овуляції',
+    'Рожеві кровʼянисті прожилки в середині циклу можуть бути в період овуляції',
+    'Кремоподібні, світло-білі, у невеликій кількості в лютеїнову фазу; перед менструацією їх може більшати',
+    'Прозорі, білі або жовтуваті зі згустками в перші години після близькості без захисту; рясні білі водянисті наступного ранку' ] },
+  { id: 'f_dis_cycle', kind: 'many', show: cyc, label: 'Виділення протягом циклу', hint: 'Позначайте лише те, що буває у вас.', col: 'Виділення: протягом циклу', items: [
+    { id: 'd1', label: 'Коричневі: мазня перед місячними або після них' },
+    { id: 'd2', label: 'Жовті, жовто-зелені, з неприємним запахом' },
+    { id: 'd3', label: 'Жовті або жовто-зелені з неприємним запахом, що утворюють бульбашки' },
+    { id: 'd4', label: 'Сухість; виділення, як розбавлена кров, але з неприємним запахом' }
+  ] },
+  { id: 'f_dis_after', kind: 'many', show: cyc, label: 'Виділення після місячних', col: 'Виділення: після місячних', items: [
+    { id: 'd5', label: 'Рідкі водянисті, що набувають сірого кольору на білизні' },
+    { id: 'd6', label: 'Зелені, густі, зі слизом, що посилюються при напрузі або після дефекації' },
+    { id: 'd7', label: 'Постійні незначні темні протягом усього циклу, які не змінюються' },
+    { id: 'd8', label: 'Великі згустки під час менструації' }
+  ] },
+  { id: 'f_dis_inf', kind: 'many', show: a => began(a) && !meno(a), label: 'Виділення з запахом чи нальотом', col: 'Виділення: з запахом чи нальотом', items: [
+    { id: 'd9', label: 'Білі сирнисті або схожі на кефір, з білим нальотом, часто з кислуватим запахом' },
+    { id: 'd10', label: 'Сірі або жовті з рибним запахом' },
+    { id: 'd11', label: 'Гнійні з різким запахом' },
+    { id: 'd12', label: 'Густі слизові або гнійні з болем у животі' }
+  ] },
+  { id: 'f_dis_meno', kind: 'many', show: meno, label: 'Виділення в менопаузі', col: 'Виділення: у менопаузі', items: [
+    { id: 'd14', label: 'Кровʼянисті, навіть незначні', attn: true },
+    { id: 'd15', label: 'Жовті, зелені, пінисті' },
+    { id: 'd16', label: 'Білі сирнисті' },
+    { id: 'd17', label: 'З рибним або гнилісним запахом' },
+    { id: 'd18', label: 'Рясні водянисті', attn: true }
+  ] },
+  { id: 'f_dis_sex', kind: 'many', show: began, label: 'Виділення після близькості', col: 'Виділення: після близькості', items: [
+    { id: 'd13', label: 'Кровʼянисті після статевого акту', attn: true }
+  ] }
+] }
+];
+
+const FIELD = {}, KEYS = {};
+STEPS.forEach(s => s.fields.forEach(f => {
+  FIELD[f.id] = f; f.step = s;
+  (f.items || []).forEach(it => { if (it.k) (KEYS[it.k] = KEYS[it.k] || []).push({ f, it }); });
+}));
+
+/* ───────── Стан ───────── */
+const state = { step: -1, a: {}, src: {}, consent: false, done: false, send: '', copy: '', err: '', errMsg: '' };
+const MODE = (window.google && google.script && google.script.run) ? 'gas' : (CFG.ENDPOINT ? 'post' : 'preview');
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const steps = () => STEPS.filter(s => !s.show || s.show(state.a));
+const shown = s => s.fields.filter(f => !f.show || f.show(state.a));
+const items = f => f.items.filter(it => !it.show || it.show(state.a));
+
+function saveDraft() {
+  try { localStorage.setItem(CFG.DRAFT_KEY, JSON.stringify({ step: state.step, a: state.a, src: state.src, consent: state.consent })); } catch (e) {}
+}
+function loadDraft() {
+  try { const d = JSON.parse(localStorage.getItem(CFG.DRAFT_KEY) || 'null'); if (d && d.a) { state.a = d.a; state.src = d.src || {}; state.step = d.step | 0; state.consent = !!d.consent; } } catch (e) {}
+}
+function clearDraft() { try { localStorage.removeItem(CFG.DRAFT_KEY); } catch (e) {} }
+
+/* ───────── Підрахунок ───────── */
+function score() {
+  const a = state.a, tot = {}, hit = {}, attn = [];
+  SYS_ORDER.forEach(k => { tot[k] = 0; hit[k] = 0; });
+  for (const s of steps()) for (const f of shown(s)) {
+    if (f.kind === 'many') {
+      const sel = new Set(a[f.id] || []);
+      for (const it of items(f)) {
+        if (it.none) continue;
+        const on = sel.has(it.id);
+        (it.sys || (s.sys ? [s.sys] : [])).forEach(k => { tot[k]++; if (on) hit[k]++; });
+        if (on && it.attn) attn.push(it.label);
+      }
+    } else if (f.kind === 'one' && s.sys && f.opts.some(o => o.hit)) {
+      tot[s.sys]++;
+      const o = f.opts.find(o => o.v === a[f.id]);
+      if (o && o.hit) hit[s.sys]++;
+    }
+  }
+  const sys = SYS_ORDER.filter(k => k !== 'fem' || isFem(a)).map(k => ({ k, hit: hit[k], tot: tot[k] }));
+  return { sys, attn };
+}
+
+function answerText(f) {
+  const a = state.a;
+  if (f.kind === 'many') { const sel = new Set(a[f.id] || []); return items(f).filter(it => sel.has(it.id)).map(it => it.label).join('; '); }
+  if (f.kind === 'one') { const o = f.opts.find(o => o.v === a[f.id]); return o ? o.label : ''; }
+  return String(a[f.id] == null ? '' : a[f.id]).trim();
+}
+
+function buildPayload() {
+  const sc = score(), cols = [], vis = new Set(steps().flatMap(s => shown(s).map(f => f.id)));
+  const put = f => { if (f.col) cols.push([f.col, vis.has(f.id) ? answerText(f) : '']); };
+  STEPS.filter(s => s.base).forEach(s => s.fields.forEach(put));
+  SYS_ORDER.forEach(k => { const x = sc.sys.find(s => s.k === k); cols.push([(SYS_COL[k] || SYS[k]) + ': бал', x ? x.hit + ' з ' + x.tot + ' (' + Math.round(x.tot ? x.hit / x.tot * 100 : 0) + '%)' : '']); });
+  cols.push(['Особлива увага', sc.attn.join('; ')]);
+  STEPS.filter(s => !s.base).forEach(s => s.fields.forEach(put));
+  const raw = {}; vis.forEach(id => { const v = state.a[id]; if (v != null && v !== '' && !(Array.isArray(v) && !v.length)) raw[id] = v; });
+  cols.push(['Усі відповіді (JSON)', JSON.stringify(raw)]);
+  return { v: 2, columns: cols };
+}
+
+function summaryText() {
+  const cols = buildPayload().columns.filter(c => c[1] && c[0].indexOf('JSON') < 0);
+  return 'Діагностика HALE\n\n' + cols.map(c => c[0] + ': ' + c[1]).join('\n');
+}
+
+function send() {
+  if (MODE === 'preview') { state.send = 'preview'; render(); return; }
+  state.send = 'sending'; render();
+  const payload = buildPayload();
+  const ok = r => { state.send = (r && r.saved === false) ? 'nosave' : 'ok'; if (state.send === 'ok') clearDraft(); render(); };
+  const fail = () => { state.send = 'fail'; render(); };
+  if (MODE === 'gas') google.script.run.withSuccessHandler(ok).withFailureHandler(fail).saveResponse(payload);
+  else fetch(CFG.ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
+    .then(r => r.text()).then(t => (t.trim() === 'ok' ? ok() : fail()), fail);
+}
+
+/* ───────── Відображення ───────── */
+function fieldHtml(f, s) {
+  const a = state.a, L = esc(f.label);
+  const tag = (f.req || f.kind === 'many') ? '' : ' <span class="opt-tag">за бажанням</span>';
+  const hint = f.hint ? `<p class="hint">${esc(f.hint)}</p>` : '';
+  const err = state.err === f.id ? `<p class="err" role="alert">${esc(state.errMsg)}</p>` : '';
+  const cls = 'f' + (f.third ? ' third' : '');
+  if (f.kind === 'info')
+    return `<div class="info"><h3>${esc(f.title)}</h3><ul>${f.list.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul></div>`;
+  if (f.kind === 'text' || f.kind === 'num')
+    return `<div class="${cls}"><label for="${f.id}">${L}${f.third ? '' : tag}</label>${hint}<input type="text" id="${f.id}" data-f="${f.id}" ${f.kind === 'num' ? 'inputmode="decimal"' : ''} value="${esc(a[f.id])}" autocomplete="off">${err}</div>`;
+  if (f.kind === 'area')
+    return `<div class="${cls}"><label for="${f.id}">${L}${tag}</label>${hint}<textarea id="${f.id}" data-f="${f.id}" rows="3">${esc(a[f.id])}</textarea>${err}</div>`;
+  if (f.kind === 'one')
+    return `<fieldset class="${cls}"><legend>${L}${tag}</legend>${hint}<div class="opts${f.scale ? ' scale' : f.row ? ' row' : ''}">` +
+      f.opts.map(o => `<label class="opt"><input type="radio" name="${f.id}" id="${f.id}-${o.v}" value="${o.v}"${a[f.id] === o.v ? ' checked' : ''}><span>${esc(o.label)}</span></label>`).join('') +
+      `</div>${err}</fieldset>`;
+  const sel = new Set(a[f.id] || []), its = items(f), n = its.filter(it => sel.has(it.id)).length;
+  return `<fieldset class="${cls}"><legend>${L} <span class="count">${n ? 'позначено ' + n : ''}</span></legend>${hint}<div class="opts">` +
+    its.map(it => {
+      const on = sel.has(it.id), was = on && it.k && state.src[it.k] && state.src[it.k] !== s.id;
+      return `<label class="opt${it.none ? ' none' : ''}"><input type="checkbox" id="${it.id}" data-m="${f.id}"${on ? ' checked' : ''}><span>${esc(it.label)}${was ? '<i class="was">позначено раніше</i>' : ''}</span></label>`;
+    }).join('') + `</div></fieldset>`;
+}
+
+function fieldsHtml(s) {
+  const tints = ['sage', 'peach', 'lime']; let out = '', buf = [], i = 0;
+  const flush = () => { if (buf.length) { out += `<div class="card t-${tints[i++ % 3]}"><div class="grid">${buf.join('')}</div></div>`; buf = []; } };
+  for (const f of shown(s)) {
+    if (f.kind === 'text' || f.kind === 'num' || f.kind === 'area') buf.push(fieldHtml(f, s));
+    else { flush(); out += `<div class="card t-${tints[i++ % 3]}">${fieldHtml(f, s)}</div>`; }
+  }
+  flush(); return out;
+}
+
+function introHtml() {
+  return `<div class="hero">
+<span class="eyebrow"><b>Анкета</b>учасника клубу</span>
+<h1>Діагностика для вашого плану <em>оздоровлення</em></h1>
+<p class="lead">Позначте те, що є у вас, а Юлія складе з цього персональний план. Правильних і неправильних відповідей тут немає.</p>
+<ul class="facts"><li>12–15 хвилин</li><li>Переважно позначки</li><li>Можна перерватися й повернутися</li></ul>
+</div>
+${MODE === 'preview' ? '<p class="banner">Режим перегляду: відповіді нікуди не надсилаються.</p>' : ''}
+<ol class="inside"><li>Базова анкета</li><li>ШКТ</li><li>Печінка та жовчний</li><li>Лімфа</li><li>Більш детальна оцінка стану</li><li>Залізодефіцит</li><li>Язик</li><li>Жіноче здоровʼя</li></ol>
+<div class="card t-peach"><label class="opt"><input type="checkbox" id="consent"${state.consent ? ' checked' : ''}><span>Даю згоду на обробку моїх персональних даних, зокрема даних про стан здоровʼя, для складання плану оздоровлення в Клубі сімейного здоровʼя.</span></label>
+${state.err === 'consent' ? '<p class="err" role="alert" style="margin-top:8px">Позначте згоду, щоб почати.</p>' : ''}</div>`;
+}
+
+function problems() {
+  const a = state.a, out = [];
+  for (const s of steps()) {
+    if (s.base) continue;
+    const list = [];
+    for (const f of shown(s)) {
+      if (f.kind === 'many') { const sel = new Set(a[f.id] || []); items(f).forEach(it => { if (!it.none && sel.has(it.id)) list.push(it.label); }); }
+      else if (f.kind === 'one' && f.opts.some(o => o.hit)) { const o = f.opts.find(o => o.v === a[f.id]); if (o && o.hit) list.push((f.short || f.label) + ': ' + o.label.toLowerCase()); }
+    }
+    out.push({ name: s.sys ? SYS[s.sys] : s.eyebrow, list });
+  }
+  return out;
+}
+const signs = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'ознака' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'ознаки' : 'ознак');
+
+function resultHtml() {
+  const all = problems(), list = all.filter(x => x.list.length), empty = all.filter(x => !x.list.length), tints = ['peach', 'sage', 'lime'];
+  const who = esc(String(state.a.name || '').trim().split(/\s+/)[0] || '');
+  const st = { sending: '<p class="status">Зберігаємо відповіді…</p>',
+    ok: '<p class="status">Відповіді збережено. Юлія підготує ваш план.</p>',
+    fail: '<p class="status fail" role="alert"><span>Не вдалося зберегти відповіді. Перевірте інтернет і надішліть ще раз.</span><button type="button" id="retry">Надіслати ще раз</button></p>',
+    nosave: `<p class="status preview"><span>Відповіді не надсилаються автоматично. Скопіюйте їх і надішліть Юлії.</span><button type="button" id="copy">${state.copy === 'done' ? 'Скопійовано' : 'Скопіювати відповіді'}</button></p>`,
+    preview: '<p class="status preview">Режим перегляду: відповіді нікуди не надіслано.</p>' }[state.send] || '';
+  const box = state.copy === 'manual' ? `<div class="card t-peach"><div class="f"><label for="copybox">Виділіть цей текст, скопіюйте й надішліть Юлії</label><textarea id="copybox" readonly rows="8">${esc(summaryText())}</textarea></div></div>` : '';
+  return `<div class="hero"><span class="eyebrow"><b>Результат</b>діагностики</span>
+<h1>${who ? who + ', це' : 'Це'} ваша <em>точка А</em></h1>
+<p class="lead">Ось що є зараз. Це ваша відправна точка: від неї Юлія побудує ваш план.</p></div>
+${st}${box}
+${list.length ? `<ol class="res">${list.map((x, i) => `<li class="card t-${tints[i % 3]}"><span class="nm">${esc(x.name)}</span><span class="pill">${signs(x.list.length)}</span>
+<ul class="pl">${x.list.map(t => `<li>${esc(t)}</li>`).join('')}</ul></li>`).join('')}</ol>` : '<p class="lead">Ви не позначили жодної ознаки.</p>'}
+${list.length && empty.length ? `<p class="note">Без позначених ознак: ${empty.map(x => esc(x.name)).join(', ')}.</p>` : ''}`;
+}
+
+function render(focusTop) {
+  const keep = document.activeElement && document.activeElement.id;
+  const vs = steps(), view = $('view'), nav = $('nav');
+  if (state.step >= vs.length) state.step = vs.length - 1;
+  let pct = 0, no = '';
+  if (state.done) {
+    view.innerHTML = resultHtml(); pct = 100; no = 'Готово';
+    nav.hidden = state.send === 'sending';
+    nav.innerHTML = '<button type="button" class="go" id="again">Пройти ще раз</button>';
+  } else if (state.step < 0) {
+    view.innerHTML = introHtml(); nav.hidden = false;
+    nav.innerHTML = '<button type="button" class="go" id="next">Почати</button>';
+  } else {
+    nav.hidden = false;
+    const s = vs[state.step];
+    pct = Math.round(state.step / vs.length * 100); no = `${state.step + 1} / ${vs.length}`;
+    view.innerHTML = `<span class="eyebrow"><b>Крок ${state.step + 1}</b>${esc(s.eyebrow)}</span><h2>${esc(s.title)}</h2><p class="lead">${esc(s.lead)}</p>${fieldsHtml(s)}`;
+    nav.innerHTML = '<button type="button" id="back">Назад</button>' +
+      `<button type="button" class="go" id="next">${state.step === vs.length - 1 ? 'Отримати результат' : 'Далі'}</button>`;
+  }
+  $('stepno').textContent = no;
+  const bar = $('bar'); bar.firstElementChild.style.width = pct + '%'; bar.setAttribute('aria-valuenow', pct);
+  if (focusTop) { window.scrollTo(0, 0); view.focus({ preventScroll: true }); }
+  else if (keep && $(keep)) $(keep).focus({ preventScroll: true });
+}
+
+function validate() {
+  if (state.step < 0) return state.consent || fail('consent', '');
+  for (const f of shown(steps()[state.step])) {
+    const v = state.a[f.id];
+    if (f.req && (v == null || String(v).trim() === '')) return fail(f.id, f.kind === 'one' ? 'Оберіть варіант.' : 'Заповніть це поле.');
+    if (f.kind === 'num' && v != null && String(v).trim() !== '') {
+      const x = num(v);
+      if (!isFinite(x) || x < 0 || (f.max != null && x > f.max)) return fail(f.id, 'Введіть число.');
+    }
+  }
+  return true;
+}
+function fail(id, msg) {
+  state.err = id; state.errMsg = msg; render();
+  const el = $(id) || document.querySelector(`[name="${id}"]`);
+  if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center' }); }
+  return false;
+}
+
+/* ───────── Події ───────── */
+const setItem = (f, id, on) => { const s = new Set(state.a[f.id] || []); on ? s.add(id) : s.delete(id); state.a[f.id] = [...s]; };
+$('view').addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.f) { state.a[t.dataset.f] = t.value; if (state.err === t.dataset.f) state.err = ''; saveDraft(); }
+});
+$('view').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'consent') { state.consent = t.checked; state.err = ''; saveDraft(); render(); return; }
+  if (t.type === 'radio') { state.a[t.name] = t.value; if (state.err === t.name) state.err = ''; }
+  else if (t.type === 'checkbox' && t.dataset.m) {
+    const f = FIELD[t.dataset.m], it = f.items.find(i => i.id === t.id);
+    if (it.none) state.a[f.id] = t.checked ? [it.id] : [];
+    else {
+      if (t.checked) f.items.filter(i => i.none).forEach(i => setItem(f, i.id, false));
+      if (it.k) {
+        KEYS[it.k].forEach(x => setItem(x.f, x.it.id, t.checked));
+        if (t.checked) state.src[it.k] = f.step.id; else delete state.src[it.k];
+      } else setItem(f, it.id, t.checked);
+    }
+  } else return;
+  saveDraft(); render();
+});
+document.addEventListener('click', e => {
+  const id = e.target.id;
+  if (id === 'next') {
+    if (!validate()) return;
+    state.err = '';
+    if (state.step === steps().length - 1) { state.done = true; render(true); send(); }
+    else { state.step++; saveDraft(); render(true); }
+  } else if (id === 'back') { state.err = ''; state.step--; saveDraft(); render(true); }
+  else if (id === 'retry') send();
+  else if (id === 'copy') {
+    const done = ok => { state.copy = ok ? 'done' : 'manual'; render(); const b = $('copybox'); if (b) { b.focus(); b.select(); } };
+    try { navigator.clipboard.writeText(summaryText()).then(() => done(true), () => done(false)); } catch (e) { done(false); }
+  }
+  else if (id === 'again') {   // друге проходження: базові дані лишаються, відповіді по блоках очищаються
+    const a = state.a, keep = {};
+    ['name', 'contact', 'age', 'height', 'weight', 'sex'].forEach(k => { if (a[k] != null && a[k] !== '') keep[k] = a[k]; });
+    state.a = keep; state.src = {}; state.done = false; state.send = ''; state.copy = ''; state.err = ''; state.step = 0;
+    saveDraft(); render(true);
+  }
+});
+
+window.claude?.hot?.snapshot?.(() => ({ step: state.step, a: state.a, src: state.src, consent: state.consent, done: state.done }));
+function start(d) {
+  if (d && d.a) { state.a = d.a; state.src = d.src || {}; state.step = d.step | 0; state.consent = !!d.consent; state.done = !!d.done; if (state.done) state.send = MODE === 'preview' ? 'preview' : 'fail'; }
+  else loadDraft();
+  render();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
+</body>
+</html>
