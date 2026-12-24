@@ -513,7 +513,10 @@ function buildPayload() {
   STEPS.filter(s => !s.base).forEach(s => s.fields.forEach(put));
   const raw = {}; vis.forEach(id => { const v = state.a[id]; if (v != null && v !== '' && !(Array.isArray(v) && !v.length)) raw[id] = v; });
   cols.push(['Усі відповіді (JSON)', JSON.stringify(raw)]);
-  return { v: 2, columns: cols };
+  const base = [];
+  STEPS.filter(s => s.base).forEach(s => s.fields.forEach(f => { if (f.col && vis.has(f.id)) { const v = answerText(f); if (v) base.push([f.col, v]); } }));
+  const report = { name: String(state.a.name || '').trim(), contact: String(state.a.contact || '').trim(), base, blocks: problems().filter(b => b.list.length) };
+  return { v: 3, columns: cols, report };
 }
 
 function summaryText() {
