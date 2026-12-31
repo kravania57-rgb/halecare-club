@@ -7,7 +7,9 @@ const KEY = 'hale-kab-token', DRAFT = 'hale-kab-draft-', OUTRO = 'hale-kab-outro
 const $ = id => document.getElementById(id), view = $('view');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
-let token = store.get(KEY) || '', clients = null, lib = null, cur = null, filter = 'open', query = '', doc = null, sel = 0, nav = 0;
+let token = store.get(KEY) || '', clients = null, lib = null, cur = null, filter = 'open', query = '', doc = null, sel = 0, nav = 0, tab = 'anketa';
+const phone = matchMedia('(max-width:820px)');
+const inTelegram = !!(window.TelegramWebview || window.TelegramWebviewProxy) || /Telegram/i.test(navigator.userAgent);
 
 /* ── звʼязок ── */
 async function api(name, data) {
@@ -51,6 +53,7 @@ function login(msg) {
 
 /* ── маршрути: #K-0012, #library ── */
 async function route() {
+  document.body.classList.remove('lock');
   if (!token) return login();
   const h = decodeURIComponent(location.hash.slice(1)), my = ++nav;
   $('top').hidden = false;
@@ -61,7 +64,7 @@ async function route() {
     else if (/^(K|TEST)-\d+$/.test(h)) {
       const [c, l] = await Promise.all([api('client', { no: h }), lib ? null : api('lib')]);
       if (my !== nav) return;
-      if (l) lib = l.blocks; cur = c; sel = c.surveys.length - 1; openDoc(); drawClient();
+      if (l) lib = l.blocks; cur = c; sel = c.surveys.length - 1; tab = 'anketa'; openDoc(); drawClient();
     } else { clients = (await api('list')).clients; if (my === nav) drawList(); }
   } catch (e) { if (my === nav && token) { view.innerHTML = `<div class="stack"><p class="err">${esc(e.message)}</p><div><button type="button" id="again">Спробувати ще раз</button></div></div>`; $('again').onclick = route; } }
 }
@@ -73,7 +76,7 @@ function drawList() {
   const F = [['open', 'Чекають', c => !c.test && c.status !== 'Надано'], ['done', 'Надано', c => !c.test && c.status === 'Надано'], ['all', 'Усі', c => !c.test], ['test', 'Тестові', c => c.test]];
   view.innerHTML = `<div class="stack"><h1>Клієнти</h1>
 <div><label for="q">Пошук за імʼям, телефоном, ніком або номером</label><input id="q" type="search" value="${esc(query)}"></div>
-<div class="row">${F.map(f => `<button type="button" class="sm" data-f="${f[0]}" aria-pressed="${filter === f[0]}">${f[1]} · ${f[0] === 'test' ? clients.filter(f[2]).length : n(f[2])}</button>`).join('')}</div><div id="rows"></div></div>`;
+<div class="row slide">${F.map(f => `<button type="button" class="sm" data-f="${f[0]}" aria-pressed="${filter === f[0]}">${f[1]} · ${f[0] === 'test' ? clients.filter(f[2]).length : n(f[2])}</button>`).join('')}</div><div id="rows"></div></div>`;
   const rows = () => {
     const q = query.trim().toLowerCase(), dg = q.replace(/\D/g, '').replace(/^0/, '');
     let l = q ? clients.filter(c => (c.name + ' ' + c.no + ' @' + c.tg).toLowerCase().includes(q) || (dg.length > 3 && c.phone.includes(dg))) : clients.filter(F.find(f => f[0] === filter)[2]);
@@ -106,10 +109,11 @@ function drawClient() {
   const tg = /^[a-z0-9_]{4,32}$/i.test(c.tg) ? 'https://t.me/' + c.tg : /^\d{10,15}$/.test(c.phone) ? 'https://t.me/+' + c.phone : '';
   view.innerHTML = `<div class="stack">
 <div class="row sp"><div><h1>${esc(c.name)}</h1><p class="mut">${esc(c.no)}${c.phone ? ' · +' + esc(c.phone) : ''}${c.tg ? ' · @' + esc(c.tg) : ''}${tg ? ` · <a href="${tg}" target="_blank" rel="noopener noreferrer">Написати в Telegram</a>` : ''}</p></div>
-<div class="row" role="group" aria-label="Статус анкети">${[['', 'Нова'], ['В роботі', 'В роботі'], ['Надано', 'Надано']].map(x => `<button type="button" class="sm" data-st="${x[0]}" aria-pressed="${s.status === x[0]}">${x[1]}</button>`).join('')}</div></div>
-${c.surveys.length > 1 ? `<div class="row" role="group" aria-label="Анкета">${c.surveys.map((x, i) => `<button type="button" class="sm" data-sv="${i}" aria-pressed="${i === sel}">№${i + 1} · ${date(x.date)}</button>`).join('')}</div>` : `<p class="mut">Анкета від ${date(s.date)}</p>`}
+<div class="row seg" role="group" aria-label="Статус анкети">${[['', 'Нова'], ['В роботі', 'В роботі'], ['Надано', 'Надано']].map(x => `<button type="button" class="sm" data-st="${x[0]}" aria-pressed="${s.status === x[0]}">${x[1]}</button>`).join('')}</div></div>
+${c.surveys.length > 1 ? `<div class="row slide" role="group" aria-label="Анкета">${c.surveys.map((x, i) => `<button type="button" class="sm" data-sv="${i}" aria-pressed="${i === sel}">№${i + 1} · ${date(x.date)}</button>`).join('')}</div>` : `<p class="mut">Анкета від ${date(s.date)}</p>`}
 ${c.check ? `<p class="chk">Перевірити: ${esc(c.check)}</p>` : ''}${s.attention ? `<p class="attn">Особлива увага: ${esc(s.attention)}</p>` : ''}
-<div class="cols"><div class="stack">
+<div class="tabs" role="group" aria-label="Розділ"><button type="button" data-tab="anketa">Анкета</button><button type="button" data-tab="rec">Рекомендації</button></div>
+<div class="cols" id="cols"><div class="stack" id="ank">
 ${A['Головний запит'] ? `<div><span class="lb">Запит</span><p class="goal">${esc(A['Головний запит'])}</p></div>` : ''}
 ${facts.length ? `<div class="facts">${facts.map(f => `<div><b>${esc(A[f[0]])}${f[2]}</b>${f[1]}</div>`).join('')}</div>` : ''}
 ${first.some(k => A[k]) ? `<div>${first.filter(k => A[k]).map(k => `<p class="kv"><span>${k}:</span> ${esc(A[k])}</p>`).join('')}</div>` : ''}
@@ -119,11 +123,24 @@ ${empty.length ? `<p class="mut">Без відповідей: ${esc(empty.join('
 ${dyn}
 ${rest.length ? `<details><summary class="pl">Спосіб життя та решта відповідей</summary><div class="ans">${rest.filter(a => !first.includes(a[0])).map(a => `<p class="kv"><span>${esc(a[0])}:</span> ${esc(a[1])}</p>`).join('')}</div></details>` : ''}
 ${c.test ? '' : `<div><label for="notes">Нотатки (клієнт їх не бачить)</label><textarea id="notes" rows="4">${esc(c.notes)}</textarea><div class="row"><button type="button" class="sm" id="ns">Зберегти нотатки</button></div></div>`}
-</div><div id="build"></div></div></div>`;
+</div><div id="build"></div></div></div><div class="dock" id="dock"><button type="button" class="go" id="dockb"></button></div>`;
+  view.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+  $('dockb').onclick = () => tab === 'anketa' ? setTab('rec') : $('pdf').click();
   view.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => { sel = +b.dataset.sv; drawClient(); });
   view.querySelectorAll('[data-st]').forEach(b => b.onclick = () => busy(b, '…', () => setStatus(b.dataset.st)));
   if ($('ns')) $('ns').onclick = () => busy($('ns'), 'Зберігаємо…', async () => { const text = $('notes').value; await api('notes', { no: c.no, text }); c.notes = text; toast('Нотатки збережено'); });
-  drawDoc();
+  const on = view.querySelector('.slide [aria-pressed=true]'); if (on) on.parentNode.scrollLeft = on.offsetLeft - 16;
+  drawDoc(); setTab(tab, true);
+}
+/* На телефоні анкета й рекомендації — дві вкладки; кожна памʼятає, де її прогорнули */
+const scrolls = {};
+function setTab(t, quiet) {
+  if (!quiet) scrolls[tab] = scrollY;
+  tab = t; $('cols').dataset.tab = t;
+  view.querySelectorAll('[data-tab]').forEach(b => { if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', b.dataset.tab === t); });
+  $('dockb').textContent = t === 'anketa' ? 'До рекомендацій' : 'Створити PDF';
+  if (t === 'rec') $('build').querySelectorAll('textarea').forEach(grow);
+  if (!quiet && phone.matches) window.scrollTo(0, scrolls[t] || 0);
 }
 async function setStatus(st) {
   const s = cur.surveys[sel], n = $('notes');
@@ -135,11 +152,12 @@ async function setStatus(st) {
 /* ── конструктор ── */
 function blank() { return { id: '', name: cur.name, title: 'Персональні рекомендації', intro: 'Вітаю! Я переглянула вашу анкету й підготувала рекомендації для вас.', items: [], outro: store.get(OUTRO) || 'Рухайтеся маленькими кроками. Якщо щось незрозуміло, напишіть мені.\nЮлія' }; }
 function openDoc() {
+  scrolls.anketa = scrolls.rec = 0;
   let d = null; try { d = JSON.parse(store.get(DRAFT + cur.no) || 'null'); } catch (e) {}
   doc = d && Array.isArray(d.items) ? d : blank();
 }
 const keep = () => store.set(DRAFT + cur.no, JSON.stringify(doc));
-const grow = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 4 + 'px'; };
+const grow = t => { if (!t.offsetParent) return; const y = scrollY; t.style.height = 'auto'; t.style.height = t.scrollHeight + 4 + 'px'; if (scrollY !== y) window.scrollTo(0, y); };
 function drawDoc() {
   const el = $('build'); if (!el) return;
   el.innerHTML = `<div class="doc"><div class="row sp"><h2>Рекомендації</h2><button type="button" class="sm" id="new">Почати заново</button></div>
@@ -148,8 +166,8 @@ ${cur.recs.length ? `<div><span class="lb">Раніше створені</span><
 <div><label for="d-intro">Вступ</label><textarea id="d-intro" data-d="intro" rows="3">${esc(doc.intro)}</textarea></div>
 <div id="items">${doc.items.map((x, i) => `<div class="item"><div class="row sp"><span class="mut">Блок ${i + 1}</span><span class="row"><button type="button" class="sm ic" data-mv="${i},-1" aria-label="Підняти блок ${i + 1}"${i ? '' : ' disabled'}>↑</button><button type="button" class="sm ic" data-mv="${i},1" aria-label="Опустити блок ${i + 1}"${i < doc.items.length - 1 ? '' : ' disabled'}>↓</button><button type="button" class="sm" data-rm="${i}">Прибрати</button></span></div>
 <input class="t" aria-label="Назва блоку ${i + 1}" data-t="${i}" value="${esc(x.title)}" placeholder="Назва"><textarea aria-label="Текст блоку ${i + 1}" data-x="${i}" rows="4" placeholder="Текст. Рядок, що починається з «- », стане пунктом списку.">${esc(x.text)}</textarea><div><button type="button" class="sm" data-tolib="${i}">Зберегти в бібліотеку</button></div></div>`).join('')}</div>
-<div><label for="pq">Додати блок</label><input id="pq" type="search" placeholder="Пошук у бібліотеці"><div class="pick" id="pick"></div></div>
-<div><button type="button" id="own">Написати свій блок</button></div>
+<div class="row addb"><button type="button" id="openpick">Додати з бібліотеки</button><button type="button" id="own">Написати свій блок</button></div>
+<div class="sheet" id="sheet"><div class="row sp sheeth"><h2>Бібліотека</h2><button type="button" class="sm" id="closepick">Закрити</button></div><label for="pq">Знайти готовий блок</label><input id="pq" type="search" placeholder="Назва, розділ або слово з тексту"><div class="pick" id="pick"></div></div>
 <div><label for="d-outro">Завершення й підпис</label><textarea id="d-outro" data-d="outro" rows="3">${esc(doc.outro)}</textarea></div>
 <div class="row"><button type="button" class="go" id="pdf">Створити PDF</button><button type="button" id="save">Зберегти чернетку</button></div><div id="after"></div></div>`;
   el.querySelectorAll('textarea').forEach(grow);
@@ -158,7 +176,11 @@ ${cur.recs.length ? `<div><span class="lb">Раніше створені</span><
     $('pick').innerHTML = l.length ? l.map(b => `<button type="button" data-add="${esc(b.id)}"><span class="mut">${esc(b.group)}</span><br>${esc(b.title)}</button>`).join('') : `<p class="mut" id="pe">${lib.length ? 'Нічого не знайдено.' : 'Бібліотека порожня. Напишіть свій блок і натисніть «Зберегти в бібліотеку».'}</p>`;
     $('pick').querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const x = lib.find(y => y.id === b.dataset.add); add({ title: x.title, text: x.text, lib: x.id, group: x.group }); });
   };
-  const add = x => { doc.items.push(x); keep(); drawDoc(); const t = el.querySelector(`[data-t="${doc.items.length - 1}"]`); t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); };
+  const add = x => { doc.items.push(x); keep(); drawDoc(); sheet(false); const t = el.querySelector(`[data-t="${doc.items.length - 1}"]`); t.scrollIntoView({ block: 'center' }); if (!phone.matches || !x.title) t.focus({ preventScroll: true }); if (phone.matches && x.title) toast('Додано: ' + x.title); };
+  const sheet = on => { $('sheet').classList.toggle('open', on); document.body.classList.toggle('lock', on); };
+  $('openpick').onclick = () => { sheet(true); $('closepick').focus(); };
+  $('closepick').onclick = () => { sheet(false); $('openpick').focus(); };
+  $('sheet').onkeydown = e => { if (e.key === 'Escape') { sheet(false); $('openpick').focus(); } };
   pick(); $('pq').oninput = pick;
   $('own').onclick = () => add({ title: '', text: '' });
   el.oninput = e => { const t = e.target; if (t.dataset.d) doc[t.dataset.d] = t.value; else if (t.dataset.t) doc.items[+t.dataset.t].title = t.value; else if (t.dataset.x) doc.items[+t.dataset.x].text = t.value; else return; if (t.dataset.d === 'outro') store.set(OUTRO, t.value); if (t.tagName === 'TEXTAREA') grow(t); keep(); };
@@ -184,11 +206,11 @@ function after(blob, warn) {
   if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob);
   const fn = ('Рекомендації ' + doc.name).replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 80) + '.pdf', file = new File([blob], fn, { type: 'application/pdf' });
   const can = !!(navigator.canShare && navigator.canShare({ files: [file] }));
-  $('after').innerHTML = `<div class="stack"><p>Файл готовий. ${can ? 'Надішліть його клієнту або збережіть.' : 'Завантажте його й надішліть клієнту.'}</p>${warn ? `<p class="err">Копію не збережено: ${esc(warn)}</p>` : ''}<div class="row">${can ? '<button type="button" class="go" id="share">Надіслати</button>' : ''}<button type="button" id="dl">Завантажити</button><button type="button" id="done">Позначити «Надано»</button></div></div>`;
+  $('after').innerHTML = `<div class="stack"><p>Файл готовий. ${can ? 'Надішліть його клієнту або збережіть.' : 'Завантажте його й надішліть клієнту.'}</p>${inTelegram && !can ? '<p class="chk">Ви відкрили кабінет усередині Telegram, тут файл може не зберегтися. Відкрийте цю сторінку в Safari або Chrome.</p>' : ''}${warn ? `<p class="err">Копію не збережено: ${esc(warn)}</p>` : ''}<div class="row">${can ? '<button type="button" class="go" id="share">Надіслати</button>' : ''}<button type="button" id="dl">Завантажити</button><button type="button" id="done">Позначити «Надано»</button></div></div>`;
   if (can) $('share').onclick = () => navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') toast('Не вдалося відкрити меню. Натисніть «Завантажити».'); });
   $('dl').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = fn; document.body.append(a); a.click(); a.remove(); };
   $('done').onclick = () => busy($('done'), '…', () => setStatus('Надано'));
-  $('after').scrollIntoView({ block: 'nearest' });
+  $('after').scrollIntoView({ block: phone.matches ? 'center' : 'nearest' });
 }
 
 /* ── PDF у стилі HALE ── */
@@ -244,10 +266,13 @@ async function makePdf(d) {
 function drawLib(edit) {
   const groups = [...new Set(lib.map(b => b.group))].sort((a, b) => a.localeCompare(b, 'uk')), e = edit || { id: '', group: '', title: '', text: '' };
   view.innerHTML = `<div class="stack"><div><h1>Бібліотека</h1><p class="mut">Готові блоки, з яких складаються рекомендації. Рядок, що починається з «- », у PDF стане пунктом списку.</p></div>
-<div class="cols"><form class="doc" id="lf"><h2>${e.id ? 'Змінити блок' : 'Новий блок'}</h2><div><label for="lg">Розділ</label><input id="lg" list="lgs" value="${esc(e.group)}" placeholder="Наприклад, ШКТ"><datalist id="lgs">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist></div><div><label for="lt">Назва</label><input id="lt" value="${esc(e.title)}" required></div><div><label for="lx">Текст</label><textarea id="lx" rows="8" required>${esc(e.text)}</textarea></div><div class="row"><button class="go" id="ls">Зберегти блок</button>${e.id ? '<button type="button" id="lc">Скасувати</button>' : ''}</div></form>
-<div>${lib.length ? groups.map(g => `<h2>${esc(g)}</h2>${lib.filter(b => b.group === g).map(b => `<div class="libi"><h3>${esc(b.title)}</h3><p class="tx">${esc(b.text)}</p><div class="row"><button type="button" class="sm" data-ed="${esc(b.id)}">Змінити</button><button type="button" class="sm" data-del="${esc(b.id)}">Видалити</button></div></div>`).join('')}`).join('') : '<p class="load">Поки порожньо. Додайте перший блок.</p>'}</div></div></div>`;
+${lib.length && !e.id ? '<div class="newb"><button type="button" class="go" id="newb">Новий блок</button></div>' : ''}
+<div class="cols"><form class="doc${lib.length && !e.id ? ' fold' : ''}" id="lf"><h2>${e.id ? 'Змінити блок' : 'Новий блок'}</h2><div><label for="lg">Розділ</label><input id="lg" list="lgs" value="${esc(e.group)}" placeholder="Наприклад, ШКТ"><datalist id="lgs">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist></div><div><label for="lt">Назва</label><input id="lt" value="${esc(e.title)}" required></div><div><label for="lx">Текст</label><textarea id="lx" rows="8" required>${esc(e.text)}</textarea></div><div class="row"><button class="go" id="ls">Зберегти блок</button>${e.id ? '<button type="button" id="lc">Скасувати</button>' : ''}</div></form>
+<div>${lib.length > 5 ? '<label for="lq">Пошук у бібліотеці</label><input id="lq" type="search">' : ''}${lib.length ? groups.map(g => `<section class="lg"><h2>${esc(g)}</h2>${lib.filter(b => b.group === g).map(b => `<div class="libi"><h3>${esc(b.title)}</h3><p class="tx">${esc(b.text)}</p><div class="row"><button type="button" class="sm" data-ed="${esc(b.id)}">Змінити</button><button type="button" class="sm" data-del="${esc(b.id)}">Видалити</button></div></div>`).join('')}</section>`).join('') : '<p class="load">Поки порожньо. Додайте перший блок.</p>'}</div></div></div>`;
   if (e.id) window.scrollTo(0, 0);
   $('lf').onsubmit = ev => { ev.preventDefault(); busy($('ls'), 'Зберігаємо…', async () => { const b = { id: e.id, group: $('lg').value.trim() || 'Загальне', title: $('lt').value.trim(), text: $('lx').value.trim() }; b.id = (await api('libSave', b)).id; const i = lib.findIndex(x => x.id === b.id); if (i < 0) lib.push(b); else lib[i] = b; drawLib(); toast('Блок збережено'); }); };
+  if ($('lq')) $('lq').oninput = ev => { const q = ev.target.value.trim().toLowerCase(); view.querySelectorAll('.lg').forEach(g => { const n = g.querySelector('h2').textContent.toLowerCase().includes(q); let any = false; g.querySelectorAll('.libi').forEach(i => { i.hidden = !(n || i.querySelector('h3').textContent.toLowerCase().includes(q) || i.querySelector('.tx').textContent.toLowerCase().includes(q)); any = any || !i.hidden; }); g.hidden = !any; }); };
+  if ($('newb')) $('newb').onclick = () => { $('lf').classList.remove('fold'); $('newb').hidden = true; $('lg').focus(); };
   if ($('lc')) $('lc').onclick = () => drawLib();
   view.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => drawLib(lib.find(x => x.id === b.dataset.ed)));
   view.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Точно видалити?'; return; } busy(b, '…', async () => { await api('libDelete', { id: b.dataset.del }); lib = lib.filter(x => x.id !== b.dataset.del); drawLib(); toast('Блок видалено'); }); });
