@@ -167,16 +167,24 @@ ${cur.recs.length ? `<div><span class="lb">Раніше створені</span><
 <div id="items">${doc.items.map((x, i) => `<div class="item"><div class="row sp"><span class="mut">Блок ${i + 1}</span><span class="row"><button type="button" class="sm ic" data-mv="${i},-1" aria-label="Підняти блок ${i + 1}"${i ? '' : ' disabled'}>↑</button><button type="button" class="sm ic" data-mv="${i},1" aria-label="Опустити блок ${i + 1}"${i < doc.items.length - 1 ? '' : ' disabled'}>↓</button><button type="button" class="sm" data-rm="${i}">Прибрати</button></span></div>
 <input class="t" aria-label="Назва блоку ${i + 1}" data-t="${i}" value="${esc(x.title)}" placeholder="Назва"><textarea aria-label="Текст блоку ${i + 1}" data-x="${i}" rows="4" placeholder="Текст. Рядок, що починається з «- », стане пунктом списку.">${esc(x.text)}</textarea><div><button type="button" class="sm" data-tolib="${i}">Зберегти в бібліотеку</button></div></div>`).join('')}</div>
 <div class="row addb"><button type="button" id="openpick">Додати з бібліотеки</button><button type="button" id="own">Написати свій блок</button></div>
-<div class="sheet" id="sheet"><div class="row sp sheeth"><h2>Бібліотека</h2><button type="button" class="sm" id="closepick">Закрити</button></div><label for="pq">Знайти готовий блок</label><input id="pq" type="search" placeholder="Назва, розділ або слово з тексту"><div class="pick" id="pick"></div></div>
+<div class="sheet" id="sheet"><div class="row sp sheeth"><h2>Бібліотека</h2><button type="button" class="sm" id="closepick">Готово</button></div><label for="pq">Знайти готовий блок</label><input id="pq" type="search" placeholder="Назва, розділ або слово з тексту"><div class="pick" id="pick"></div></div>
 <div><label for="d-outro">Завершення й підпис</label><textarea id="d-outro" data-d="outro" rows="3">${esc(doc.outro)}</textarea></div>
 <div class="row"><button type="button" class="go" id="pdf">Створити PDF</button><button type="button" id="save">Зберегти чернетку</button></div><div id="after"></div></div>`;
   el.querySelectorAll('textarea').forEach(grow);
   const pick = () => {
-    const q = $('pq').value.trim().toLowerCase(), l = lib.filter(b => !q || (b.group + ' ' + b.title + ' ' + b.text).toLowerCase().includes(q)).sort((a, b) => a.group.localeCompare(b.group, 'uk') || a.title.localeCompare(b.title, 'uk'));
-    $('pick').innerHTML = l.length ? l.map(b => `<button type="button" data-add="${esc(b.id)}"><span class="mut">${esc(b.group)}</span><br>${esc(b.title)}</button>`).join('') : `<p class="mut" id="pe">${lib.length ? 'Нічого не знайдено.' : 'Бібліотека порожня. Напишіть свій блок і натисніть «Зберегти в бібліотеку».'}</p>`;
-    $('pick').querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const x = lib.find(y => y.id === b.dataset.add); add({ title: x.title, text: x.text, lib: x.id, group: x.group }); });
+    const q = $('pq').value.trim().toLowerCase(), l = lib.filter(b => !q || (b.group + ' ' + b.title + ' ' + b.text).toLowerCase().includes(q)).sort((a, b) => a.group.localeCompare(b.group, 'uk') || a.title.localeCompare(b.title, 'uk', { numeric: true }));
+    $('pick').innerHTML = l.length ? l.map(b => `<button type="button" data-add="${esc(b.id)}"><span class="mut">${esc(b.group)}</span>${doc.items.some(x => x.lib === b.id) ? '<span class="tag d in">Додано</span>' : ''}<br>${esc(b.title)}</button>`).join('') : `<p class="mut" id="pe">${lib.length ? 'Нічого не знайдено.' : 'Бібліотека порожня. Напишіть свій блок і натисніть «Зберегти в бібліотеку».'}</p>`;
+    $('pick').querySelectorAll('[data-add]').forEach(b => b.onclick = () => addLib(b.dataset.add));
   };
-  const add = x => { doc.items.push(x); keep(); drawDoc(); sheet(false); const t = el.querySelector(`[data-t="${doc.items.length - 1}"]`); t.scrollIntoView({ block: 'center' }); if (!phone.matches || !x.title) t.focus({ preventScroll: true }); if (phone.matches && x.title) toast('Додано: ' + x.title); };
+  const add = x => { doc.items.push(x); keep(); drawDoc(); const t = el.querySelector(`[data-t="${doc.items.length - 1}"]`); t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); };
+  const addLib = id => {
+    const x = lib.find(y => y.id === id), q = $('pq').value, st = $('pick').scrollTop, top = $('pick').getBoundingClientRect().top, open = $('sheet').classList.contains('open');
+    doc.items.push({ title: x.title, text: x.text, lib: x.id, group: x.group }); keep(); drawDoc();
+    $('pq').value = q; $('pq').oninput(); if (open) { $('sheet').classList.add('open'); document.body.classList.add('lock'); }
+    else window.scrollBy(0, $('pick').getBoundingClientRect().top - top);
+    $('pick').scrollTop = st; const b = [...$('pick').querySelectorAll('[data-add]')].find(y => y.dataset.add === id); if (b) b.focus({ preventScroll: true });
+    toast('Додано: ' + x.title);
+  };
   const sheet = on => { $('sheet').classList.toggle('open', on); document.body.classList.toggle('lock', on); };
   $('openpick').onclick = () => { sheet(true); $('closepick').focus(); };
   $('closepick').onclick = () => { sheet(false); $('openpick').focus(); };
@@ -227,13 +235,16 @@ function pdfReady() {
     window.pdfMake.fonts = { Onest: { normal: 'Onest-Regular.ttf', bold: 'Onest-SemiBold.ttf', italics: 'Onest-Regular.ttf', bolditalics: 'Onest-SemiBold.ttf' }, Literata: { normal: 'Literata-Regular.ttf', bold: 'Literata-Regular.ttf', italics: 'Literata-Regular.ttf', bolditalics: 'Literata-Regular.ttf' } };
   })().catch(e => { ready = null; throw e; }));
 }
-/* «- пункт» → список, решта рядків → абзаци */
+/* Символи, яких немає у шрифті PDF; емодзі прибираємо, щоб не було порожніх квадратів */
+const plain = t => String(t || '').normalize('NFC').replace(/⅓/g, '1/3').replace(/⅔/g, '2/3').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/€/g, 'EUR').replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '').replace(/ {2,}/g, ' ');
+/* «- пункт» → список; рядок із «:» у кінці або короткий рядок над абзацом → підзаголовок; решта → абзаци */
 function rich(text) {
   const out = []; let ul = null;
-  String(text).split('\n').forEach(l => {
+  const L = plain(text).split('\n'), head = (l, i) => l.trim().length < 90 && (/:$/.test(l.trim()) || ((!i || !L[i - 1].trim()) && (L[i + 1] || '').trim() && !/[.!?;,…]$/.test(l.trim()) && !/^\d+[.)]/.test(l.trim())));
+  L.forEach((l, i) => {
     const m = l.match(/^\s*[-•–]\s+(.*)$/);
     if (m) { if (!ul) out.push(ul = { ul: [], markerColor: '#C0764E', margin: [0, 2, 0, 4] }); ul.ul.push({ text: m[1], margin: [0, 1, 0, 2] }); }
-    else { ul = null; if (l.trim()) out.push({ text: l.trim(), margin: [0, 0, 0, 5] }); }
+    else { ul = null; if (l.trim()) out.push(head(l, i) ? { text: l.trim(), bold: true, color: '#042C29', margin: [0, out.length ? 6 : 0, 0, 3] } : { text: l.trim(), margin: [0, 0, 0, 5] }); }
   });
   return out;
 }
@@ -242,7 +253,7 @@ async function makePdf(d) {
   /* Довгий блок переходить на іншу сторінку, тому без білої картки: інакше текст торкався б її краю */
   const small = x => x.text.length < 1400 && x.text.split('\n').length < 28;
   const card = (x, i) => ({ margin: [0, 0, 0, 12], unbreakable: small(x), table: { widths: ['*'], body: [[{ fillColor: small(x) ? '#FFFFFF' : null, margin: small(x) ? [18, 14, 18, 12] : [0, 8, 0, 4], stack: [
-    { columns: [{ width: 26, text: String(i + 1), font: 'Literata', fontSize: 17, color: '#C0764E' }, { width: '*', text: x.title || ' ', font: 'Literata', fontSize: 17, color: '#042C29' }], margin: [0, 0, 0, 7] }, ...rich(x.text)] }]] },
+    { columns: [{ width: 26, text: String(i + 1), font: 'Literata', fontSize: 17, color: '#C0764E' }, { width: '*', text: plain(x.title) || ' ', font: 'Literata', fontSize: 17, color: '#042C29' }], margin: [0, 0, 0, 7] }, ...rich(x.text)] }]] },
     layout: { hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => 0, paddingRight: () => 0, paddingTop: () => 0, paddingBottom: () => 0 } });
   const def = {
     pageSize: 'A4', pageMargins: [48, 48, 48, 56], info: { title: 'Рекомендації', author: 'HALE' },
@@ -252,8 +263,8 @@ async function makePdf(d) {
     content: [
       { columns: [{ text: 'HALE', font: 'Literata', fontSize: 20, characterSpacing: 4, color: '#042C29' }, { text: new Date().toLocaleDateString('uk-UA'), alignment: 'right', fontSize: 10, color: '#5C6353', margin: [0, 8, 0, 0] }] },
       { text: 'Клуб сімейного здоровʼя', fontSize: 9, color: '#5C6353', margin: [0, 0, 0, 22] },
-      { text: d.title || 'Персональні рекомендації', font: 'Literata', fontSize: 27, lineHeight: 1.05, color: '#042C29' },
-      { text: d.name || ' ', font: 'Literata', fontSize: 20, color: '#96522E', margin: [0, 4, 0, 52] },
+      { text: plain(d.title) || 'Персональні рекомендації', font: 'Literata', fontSize: 27, lineHeight: 1.05, color: '#042C29' },
+      { text: plain(d.name) || ' ', font: 'Literata', fontSize: 20, color: '#96522E', margin: [0, 4, 0, 52] },
       ...rich(d.intro), { text: '', margin: [0, 0, 0, 8] },
       ...d.items.filter(x => x.title.trim() || x.text.trim()).map(card),
       { stack: rich(d.outro), margin: [0, 6, 0, 0], unbreakable: true }
@@ -265,7 +276,7 @@ async function makePdf(d) {
 /* ── бібліотека ── */
 function drawLib(edit) {
   const groups = [...new Set(lib.map(b => b.group))].sort((a, b) => a.localeCompare(b, 'uk')), e = edit || { id: '', group: '', title: '', text: '' };
-  view.innerHTML = `<div class="stack"><div><h1>Бібліотека</h1><p class="mut">Готові блоки, з яких складаються рекомендації. Рядок, що починається з «- », у PDF стане пунктом списку.</p></div>
+  view.innerHTML = `<div class="stack"><div><h1>Бібліотека</h1><p class="mut">Готові блоки, з яких складаються рекомендації. Рядок, що починається з «- », у PDF стане пунктом списку, а рядок із «:» в кінці стане підзаголовком.</p></div>
 ${lib.length && !e.id ? '<div class="newb"><button type="button" class="go" id="newb">Новий блок</button></div>' : ''}
 <div class="cols"><form class="doc${lib.length && !e.id ? ' fold' : ''}" id="lf"><h2>${e.id ? 'Змінити блок' : 'Новий блок'}</h2><div><label for="lg">Розділ</label><input id="lg" list="lgs" value="${esc(e.group)}" placeholder="Наприклад, ШКТ"><datalist id="lgs">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist></div><div><label for="lt">Назва</label><input id="lt" value="${esc(e.title)}" required></div><div><label for="lx">Текст</label><textarea id="lx" rows="8" required>${esc(e.text)}</textarea></div><div class="row"><button class="go" id="ls">Зберегти блок</button>${e.id ? '<button type="button" id="lc">Скасувати</button>' : ''}</div></form>
 <div>${lib.length > 5 ? '<label for="lq">Пошук у бібліотеці</label><input id="lq" type="search">' : ''}${lib.length ? groups.map(g => `<section class="lg"><h2>${esc(g)}</h2>${lib.filter(b => b.group === g).map(b => `<div class="libi"><h3>${esc(b.title)}</h3><p class="tx">${esc(b.text)}</p><div class="row"><button type="button" class="sm" data-ed="${esc(b.id)}">Змінити</button><button type="button" class="sm" data-del="${esc(b.id)}">Видалити</button></div></div>`).join('')}</section>`).join('') : '<p class="load">Поки порожньо. Додайте перший блок.</p>'}</div></div></div>`;

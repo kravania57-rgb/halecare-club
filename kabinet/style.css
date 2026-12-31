@@ -70,6 +70,7 @@ summary .n{text-align:right;font-variant-numeric:tabular-nums;font-size:15px}
 .item .t{font-weight:600}
 .pick{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px}
 .pick button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.pick .in{float:right;margin:0}
 .pick button:last-child{border:0}
 .libi{border-top:1px solid var(--line);padding:14px 0}
 .libi .tx{white-space:pre-wrap;font-size:15px;margin:6px 0 10px;overflow-wrap:anywhere}
