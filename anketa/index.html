@@ -103,6 +103,11 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .status{margin:0;padding:12px 16px;border-radius:14px;background:linear-gradient(135deg,var(--sage),var(--lime));color:var(--ink);font-weight:500;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .status.fail,.status.preview{background:linear-gradient(135deg,var(--peach),#FBF1EA);color:var(--clay-d)}
 .status button{padding:10px 16px;font-size:12px}
+.tell{flex-direction:column;align-items:stretch;gap:14px;padding:16px}
+.tell p{margin:0}
+.tell a{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:999px;background:var(--ink);color:#fff;font-weight:600;font-size:16px;text-decoration:none}
+.tell a:hover{background:#0F4A43}
+.tell a:focus-visible{outline:2px solid var(--clay-d);outline-offset:3px}
 .res{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .res>li{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
 .res .nm{font:400 21px/1.15 var(--display);color:var(--ink);letter-spacing:-.01em}
@@ -627,7 +632,7 @@ function resultHtml() {
   const all = problems(), list = all.filter(x => x.list.length), empty = all.filter(x => !x.list.length), tints = ['peach', 'sage', 'lime'];
   const who = esc(String(state.a.name || '').trim().split(/\s+/)[0] || '');
   const st = { sending: '<p class="status">Зберігаємо відповіді…</p>',
-    ok: '<p class="status">Відповіді збережено. Юлія підготує ваш план.</p>',
+    ok: `<div class="status tell"><p>Відповіді збережено. Залишився один крок: напишіть Юлії, що анкета готова. Текст уже буде в чаті, просто натисніть «Надіслати».</p><a href="https://t.me/yuliahaleclub?text=${encodeURIComponent('Дякую, ' + (isFem(state.a) ? 'надіслала' : 'надіслав') + ' анкету')}" target="_blank" rel="noopener noreferrer">Повідомити Юлію</a></div>`,
     fail: '<p class="status fail" role="alert"><span>Не вдалося зберегти відповіді. Перевірте інтернет і надішліть ще раз.</span><button type="button" id="retry">Надіслати ще раз</button></p>',
     nosave: `<p class="status preview"><span>Відповіді не надсилаються автоматично. Скопіюйте їх і надішліть Юлії.</span><button type="button" id="copy">${state.copy === 'done' ? 'Скопійовано' : 'Скопіювати відповіді'}</button></p>`,
     preview: '<p class="status preview">Режим перегляду: відповіді нікуди не надіслано.</p>' }[state.send] || '';
@@ -649,7 +654,7 @@ function render(focusTop) {
   if (state.done) {
     view.innerHTML = resultHtml(); pct = 100; no = 'Готово';
     nav.hidden = state.send === 'sending';
-    nav.innerHTML = '<button type="button" class="go" id="again">Пройти ще раз</button>';
+    nav.innerHTML = `<button type="button" class="${state.send === 'ok' ? '' : 'go'}" id="again">Пройти ще раз</button>`;
   } else if (state.step < 0) {
     view.innerHTML = introHtml(); nav.hidden = false;
     nav.innerHTML = '<button type="button" class="go" id="next">Почати</button>';
