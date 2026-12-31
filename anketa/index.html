@@ -134,7 +134,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 /* ───────── Налаштування ───────── */
 const CFG = {
   ENDPOINT: 'https://script.google.com/macros/s/AKfycbzeRszDyO1zubxPFndqFhQSD-liPLe7PiLysVy4N-LyOYUrtaM4jkMzzDYQSscEpyhq/exec',            // лише якщо сторінка стоїть не в Apps Script: URL веб-застосунку (…/exec)
-  DRAFT_KEY: 'hale-diag-draft-v2'
+  DRAFT_KEY: 'hale-diag-draft-v3'
 };
 const SYS = {
   gut: 'ШКТ',
@@ -163,7 +163,8 @@ const scale10 = () => Array.from({ length: 10 }, (_, i) => ({ v: String(i + 1), 
 const STEPS = [
 { id: 'about', base: true, eyebrow: 'Базова анкета', title: 'Знайомство', lead: 'Кілька базових даних, щоб план був саме про вас.', fields: [
   { id: 'name', kind: 'text', req: true, label: 'Імʼя та прізвище', col: 'Імʼя' },
-  { id: 'contact', kind: 'text', req: true, label: 'Telegram або телефон', hint: 'Щоб Юлія могла з вами звʼязатися.', col: 'Контакт' },
+  { id: 'phone', kind: 'text', tel: true, req: true, label: 'Номер телефону', hint: 'Щоб Юлія могла з вами звʼязатися. У повторній анкеті вкажіть той самий номер.', col: 'Телефон' },
+  { id: 'tg', kind: 'text', label: 'Нік у Telegram', hint: 'Наприклад, @olena. Якщо немає, пропустіть.', col: 'Telegram' },
   { id: 'age', kind: 'num', req: true, third: true, max: 110, label: 'Вік', col: 'Вік' },
   { id: 'height', kind: 'num', third: true, label: 'Зріст, см', col: 'Зріст, см' },
   { id: 'weight', kind: 'num', third: true, label: 'Вага, кг', col: 'Вага, кг' },
@@ -517,6 +518,16 @@ function reportBlocks(sc) {
   });
 }
 
+/* Перелік ознак для порівняння анкет: спільна ознака (k) рахується один раз */
+function reportSigns() {
+  const m = new Map();
+  for (const s of steps()) { if (s.base) continue; for (const f of shown(s)) {
+    if (f.kind === 'many') { const sel = new Set(state.a[f.id] || []); items(f).forEach(it => { const k = it.k || it.id; if (!it.none && sel.has(it.id) && !m.has(k)) m.set(k, it.label); }); }
+    else if (f.kind === 'one') { const o = f.opts.find(o => o.v === state.a[f.id]); if (o && o.hit) m.set(f.id + ':' + o.v, (f.short || f.label) + ': ' + o.label.toLowerCase()); }
+  } }
+  return [...m];
+}
+
 function buildPayload() {
   const sc = score(), cols = [], vis = new Set(steps().flatMap(s => shown(s).map(f => f.id)));
   const put = f => { if (f.col) cols.push([f.col, vis.has(f.id) ? answerText(f) : '']); };
@@ -529,7 +540,7 @@ function buildPayload() {
   const base = [];
   STEPS.filter(s => s.base).forEach(s => s.fields.forEach(f => { if (f.col && vis.has(f.id)) { const v = answerText(f); if (v) base.push([f.col, v]); } }));
   const skipped = STEPS.filter(s => s.base).flatMap(s => s.fields).filter(f => f.col && vis.has(f.id) && !answerText(f)).map(f => f.col);
-  const report = { name: String(state.a.name || '').trim(), contact: String(state.a.contact || '').trim(), base, blocks: reportBlocks(sc), skipped };
+  const report = { name: String(state.a.name || '').trim(), phone: String(state.a.phone || '').trim(), tg: String(state.a.tg || '').trim(), signs: reportSigns(), base, blocks: reportBlocks(sc), skipped };
   return { v: 3, columns: cols, report };
 }
 
@@ -559,7 +570,7 @@ function fieldHtml(f, s) {
   if (f.kind === 'info')
     return `<div class="info"><h3>${esc(f.title)}</h3><ul>${f.list.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul></div>`;
   if (f.kind === 'text' || f.kind === 'num')
-    return `<div class="${cls}"><label for="${f.id}">${L}${f.third ? '' : tag}</label>${hint}<input type="text" id="${f.id}" data-f="${f.id}" ${f.kind === 'num' ? 'inputmode="decimal"' : ''} value="${esc(a[f.id])}" autocomplete="off">${err}</div>`;
+    return `<div class="${cls}"><label for="${f.id}">${L}${f.third ? '' : tag}</label>${hint}<input type="text" id="${f.id}" data-f="${f.id}" ${f.kind === 'num' ? 'inputmode="decimal"' : f.tel ? 'inputmode="tel"' : ''} value="${esc(a[f.id])}" autocomplete="off">${err}</div>`;
   if (f.kind === 'area')
     return `<div class="${cls}"><label for="${f.id}">${L}${tag}</label>${hint}<textarea id="${f.id}" data-f="${f.id}" rows="3">${esc(a[f.id])}</textarea>${err}</div>`;
   if (f.kind === 'one')
@@ -661,6 +672,7 @@ function validate() {
   for (const f of shown(steps()[state.step])) {
     const v = state.a[f.id];
     if (f.req && (v == null || String(v).trim() === '')) return fail(f.id, f.kind === 'one' ? 'Оберіть варіант.' : 'Заповніть це поле.');
+    if (f.tel && !/^\d{9,15}$/.test(String(v).replace(/[\s()+.\-]/g, ''))) return fail(f.id, 'Введіть номер повністю, наприклад 050 123 45 67.');
     if (f.kind === 'num' && v != null && String(v).trim() !== '') {
       const x = num(v);
       if (!isFinite(x) || x < 0 || (f.max != null && x > f.max)) return fail(f.id, 'Введіть число.');
@@ -713,7 +725,7 @@ document.addEventListener('click', e => {
   }
   else if (id === 'again') {   // друге проходження: базові дані лишаються, відповіді по блоках очищаються
     const a = state.a, keep = {};
-    ['name', 'contact', 'age', 'height', 'weight', 'sex'].forEach(k => { if (a[k] != null && a[k] !== '') keep[k] = a[k]; });
+    ['name', 'phone', 'tg', 'age', 'height', 'weight', 'sex'].forEach(k => { if (a[k] != null && a[k] !== '') keep[k] = a[k]; });
     state.a = keep; state.src = {}; state.done = false; state.send = ''; state.copy = ''; state.err = ''; state.step = 0;
     saveDraft(); render(true);
   }
