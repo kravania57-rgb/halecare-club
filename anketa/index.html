@@ -401,7 +401,7 @@ const STEPS = [
     { id: 'f10', label: 'Фіброзно-кістозна мастопатія', k: 'fcm' },
     { id: 'f11', label: 'Фіброаденома грудей' }
   ] },
-  { id: 'f_dx_details', kind: 'area', show: a => (a.f_dx || []).length > 0, label: 'Якщо так, напишіть результат УЗД чи аналізів', col: 'Жіноче: УЗД, аналізи' },
+  { id: 'f_dx_details', kind: 'area', show: a => (a.f_dx || []).length > 0, short: 'Результат УЗД чи аналізів', label: 'Якщо так, напишіть результат УЗД чи аналізів', col: 'Жіноче: УЗД, аналізи' },
   { id: 'f_status', kind: 'one', req: true, label: 'Менструації зараз', col: 'Жіноче: менструації зараз',
     opts: [{ v: 'reg', label: 'Є, цикл регулярний' }, { v: 'irreg', label: 'Є, цикл нерегулярний' },
            { v: 'preg', label: 'Немає: вагітність' }, { v: 'bf', label: 'Немає: грудне вигодовування' },
@@ -504,6 +504,19 @@ function answerText(f) {
   return String(a[f.id] == null ? '' : a[f.id]).trim();
 }
 
+/* Повні відповіді по блоках для Юлії: list — позначені ознаки, details — решта відповідей (вибір і текст) */
+function reportBlocks(sc) {
+  return steps().filter(s => !s.base).map(s => {
+    const x = sc.sys.find(y => y.k === s.sys), list = [], details = [];
+    for (const f of shown(s)) {
+      if (f.kind === 'info') continue;
+      if (f.kind === 'many') { const sel = new Set(state.a[f.id] || []); items(f).forEach(it => { if (sel.has(it.id)) list.push(it.label); }); }
+      else { const v = answerText(f); if (v) details.push([f.short || f.label, v]); }
+    }
+    return { name: s.sys ? SYS[s.sys] : s.eyebrow, hit: x ? x.hit : null, tot: x ? x.tot : null, list, details };
+  });
+}
+
 function buildPayload() {
   const sc = score(), cols = [], vis = new Set(steps().flatMap(s => shown(s).map(f => f.id)));
   const put = f => { if (f.col) cols.push([f.col, vis.has(f.id) ? answerText(f) : '']); };
@@ -515,7 +528,8 @@ function buildPayload() {
   cols.push(['Усі відповіді (JSON)', JSON.stringify(raw)]);
   const base = [];
   STEPS.filter(s => s.base).forEach(s => s.fields.forEach(f => { if (f.col && vis.has(f.id)) { const v = answerText(f); if (v) base.push([f.col, v]); } }));
-  const report = { name: String(state.a.name || '').trim(), contact: String(state.a.contact || '').trim(), base, blocks: problems().filter(b => b.list.length) };
+  const skipped = STEPS.filter(s => s.base).flatMap(s => s.fields).filter(f => f.col && vis.has(f.id) && !answerText(f)).map(f => f.col);
+  const report = { name: String(state.a.name || '').trim(), contact: String(state.a.contact || '').trim(), base, blocks: reportBlocks(sc), skipped };
   return { v: 3, columns: cols, report };
 }
 
